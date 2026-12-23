@@ -1,0 +1,41 @@
+{
+  "name": "aster",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && vite build && node build-worker.mjs",
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "check": "tsc",
+    "test": "node --test",
+    "lint": "eslint .",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@mlc-ai/web-llm": "^0.2.89",
+    "@types/papaparse": "^5.5.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/react-grid-layout": "^1.3.6",
+    "chrono-node": "^2.10.3",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "lucide-react": "^1.95.0",
+    "papaparse": "^5.7.2",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-grid-layout": "^1.5.4",
+    "react-markdown": "^10.1.0",
+    "vite": "^8.4.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
+    "typescript": "5.9",
+    "typescript-eslint": "^8.77.0"
+  }
+}
