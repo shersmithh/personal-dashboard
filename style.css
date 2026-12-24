@@ -919,38 +919,7 @@ a {
 .brainTabs button {
   font-size: 13px;
 }
-.phoneNav {
-  display: none;
-}
 @media (max-width: 740px) {
-  .phoneNav {
-    position: fixed;
-    display: flex;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: var(--panel);
-    border-top: 1px solid var(--edge);
-    padding: 5px 3px calc(5px + env(safe-area-inset-bottom));
-    z-index: 2;
-  }
-  .phoneNav button {
-    flex: 1;
-    min-width: 0;
-    flex-direction: column;
-    padding: 6px 0;
-    gap: 4px;
-    font-size: 11px;
-    color: var(--dim);
-  }
-  .phoneNav button[aria-current] {
-    color: var(--accent);
-    background: var(--soft);
-  }
-  .phoneNav svg {
-    width: 21px;
-    height: 21px;
-  }
   .content {
     padding-bottom: calc(94px + env(safe-area-inset-bottom));
   }
@@ -1018,12 +987,10 @@ dialog summary svg {
   display: none;
 }
 @media (max-width: 740px) {
-  .top .hamb,
   .brainTabs {
     display: none;
   }
   .top button,
-  .phoneNav button,
   aside nav button,
   .recordTools > *,
   .section button {
@@ -1032,14 +999,6 @@ dialog summary svg {
   .top button {
     min-width: 44px;
     justify-content: center;
-  }
-  .phoneNav {
-    gap: 3px;
-    padding-inline: 8px;
-  }
-  .phoneNav button {
-    font-size: 12px;
-    border-radius: 14px;
   }
   .brainPicker {
     display: flex;
@@ -1083,5 +1042,98 @@ dialog summary svg {
   }
   .recordTools .upload {
     margin: 0;
+  }
+}
+@media (max-width: 740px) {
+  .top .micButton,
+  .top button[aria-label="Quick create"] {
+    position: fixed;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    box-shadow: 0 6px 20px #0004;
+  }
+  .top .micButton {
+    left: calc(50% - 27px);
+    background: var(--panel);
+    border: 1px solid var(--edge);
+  }
+  .top button[aria-label="Quick create"] {
+    right: 18px;
+  }
+  .content > .hero .heroText {
+    padding: 25px 16px 18px;
+  }
+  .content > .hero :is(p, button) {
+    display: none;
+  }
+  .content > .hero h1 {
+    margin: 10px 0 0;
+    font-size: clamp(22px, 6.7vw, 32px);
+    overflow-wrap: anywhere;
+  }
+  .homeTiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .homeTiles button {
+    align-items: flex-start;
+    flex-direction: column;
+    border-radius: 20px;
+    padding: 16px;
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    text-align: left;
+  }
+  .homeTiles button:first-child {
+    background: linear-gradient(125deg, #245bab, #193c74);
+    color: white;
+  }
+  .homeTiles span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .homeTiles svg {
+    color: var(--accent);
+    width: 20px;
+  }
+  .homeTiles button:first-child svg {
+    color: white;
+  }
+  .homeTiles strong {
+    font-size: clamp(16px, 5vw, 22px);
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .phoneHome h2 {
+    margin: 20px 0 10px;
+    font-size: 18px;
+  }
+  .phoneHome article {
+    padding: 6px 14px;
+    border-radius: 18px;
+  }
+  .phoneHome .box {
+    position: relative;
+    border-radius: 50%;
+  }
+  .phoneHome .box:after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+  .phoneHome .line,
+  .phoneHome .event {
+    min-height: 52px;
+  }
+  .phoneHome .grow {
+    min-height: 44px;
+  }
+  .phoneHome .tag {
+    display: none;
   }
 }

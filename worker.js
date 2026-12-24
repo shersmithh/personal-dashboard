@@ -11,7 +11,7 @@ self.addEventListener("install", (event) =>
           });
           if (
             !response.ok ||
-            (path !== "/index.html" &&
+            (!path.endsWith(".html") &&
               response.headers.get("content-type")?.includes("text/html"))
           )
             throw Error("Missing asset " + path);

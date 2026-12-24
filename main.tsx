@@ -95,6 +95,16 @@ function download(name: string, data: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function App() {
+  const [phone, setPhone] = useState(
+    () => matchMedia("(max-width: 740px)").matches,
+  );
+  useEffect(() => {
+    const query = matchMedia("(max-width: 740px)");
+    const resize = () => setPhone(query.matches);
+    resize();
+    query.addEventListener("change", resize);
+    return () => query.removeEventListener("change", resize);
+  }, []);
   const [spoken, speak] = useState("");
   function voiceCommand(text = "") {
     speak(text);
@@ -213,7 +223,7 @@ function App() {
   const activeKinds = kinds.filter(visibleKind);
   const rows = (k: string) => records.filter((r) => r.kind === k);
   const go = (x: string) => {
-    if (mobile) window.scrollTo(0, 0);
+    if (mobile || phone) window.scrollTo(0, 0);
     draftSet({});
     changeSection("All");
     G(x);
@@ -2396,6 +2406,79 @@ function App() {
   }
   const hour = now.getHours(),
     finished = tasks.filter((r) => !done(r)).length;
+  function phoneHome() {
+    const visible = (section: string) => !list(p.hidden).includes(section);
+    const sumToday = (kind: string) =>
+      total(rows(kind).filter((r) => r.date === today));
+    const next = schedule
+      .filter(
+        (r) =>
+          r.time &&
+          r.time >= now.toTimeString().slice(0, 5) &&
+          !(r.kind === "Task" && done(r)),
+      )
+      .slice(0, 1);
+    const tiles = [
+      ["Productivity", "Tasks", finished + " left"],
+      ["Calendar", "Calendar", schedule.length + " scheduled"],
+      ["Finance", "Finance", money(sumToday("Expense")) + " spent"],
+      [
+        "Health & Fitness",
+        "Health",
+        sumToday("Steps").toLocaleString() + " steps",
+      ],
+    ];
+    return (
+      <div className="phoneHome">
+        <div className="homeTiles">
+          {tiles
+            .filter(([key]) => visible(key))
+            .map(([key, label, value]) => {
+              const Icon = icons[key];
+              return (
+                <button key={key} onClick={() => go(key)}>
+                  <span>
+                    <Icon />
+                    {label}
+                  </span>
+                  <strong>{value}</strong>
+                </button>
+              );
+            })}
+        </div>
+        {visible("Productivity") && (
+          <>
+            <h2>Today’s priorities</h2>
+            <article>
+              {tasks.length ? (
+                tasks.map((r) => task(r))
+              ) : (
+                <button className="empty" onClick={() => create("Task")}>
+                  <Plus />
+                  Add your first task
+                </button>
+              )}
+            </article>
+          </>
+        )}
+        {visible("Calendar") && (
+          <>
+            <h2>Up next</h2>
+            <article>
+              {next.length ? (
+                events(next)
+              ) : (
+                <button className="empty" onClick={() => create("Event")}>
+                  <Plus />
+                  Add an event
+                </button>
+              )}
+            </article>
+          </>
+        )}
+      </div>
+    );
+  }
   return (
     <div
       className={
@@ -2484,7 +2567,11 @@ function App() {
           >
             <Mic />
           </button>
-          <button className="ask" onClick={() => open("Ask Aster")}>
+          <button
+            aria-label="Ask Aster"
+            className="ask"
+            onClick={() => open("Ask Aster")}
+          >
             <Sparkles />
             <span>Ask Aster</span>
           </button>
@@ -2545,20 +2632,26 @@ function App() {
                   </button>
                 </div>
               </div>
-              <header className="section">
-                <h2>My overview</h2>
-                <button onClick={() => open("Customize")}>
-                  <SlidersHorizontal />
-                  Customize
-                </button>
-              </header>
-              <Dashboard
-                prefs={p}
-                save={(prefs) => save({ prefs })}
-                items={layout
-                  .map((name) => ({ name, node: widget(name) }))
-                  .filter((i) => i.node)}
-              />
+              {phone ? (
+                phoneHome()
+              ) : (
+                <>
+                  <header className="section">
+                    <h2>My overview</h2>
+                    <button onClick={() => open("Customize")}>
+                      <SlidersHorizontal />
+                      Customize
+                    </button>
+                  </header>
+                  <Dashboard
+                    prefs={p}
+                    save={(prefs) => save({ prefs })}
+                    items={layout
+                      .map((name) => ({ name, node: widget(name) }))
+                      .filter((i) => i.node)}
+                  />
+                </>
+              )}
             </>
           ) : (
             <>
@@ -2585,43 +2678,6 @@ function App() {
           )}
         </div>
       </main>
-      <nav className="phoneNav" aria-label="Main sections">
-        {Object.entries({
-          Overview: "Home",
-          Finance: "Finance",
-          Productivity: "Tasks",
-          Calendar: "Calendar",
-        })
-          .filter(([x]) => !list(p.hidden).includes(x))
-          .map(([x, label]) => {
-            const Icon = icons[x];
-            return (
-              <button
-                key={x}
-                aria-current={page === x ? "page" : undefined}
-                onClick={() => {
-                  go(x);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                <Icon />
-                {label}
-              </button>
-            );
-          })}
-        <button
-          aria-expanded={mobile}
-          aria-current={
-            ["Overview", "Finance", "Productivity", "Calendar"].includes(page)
-              ? undefined
-              : "page"
-          }
-          onClick={() => H(true)}
-        >
-          <Menu />
-          More
-        </button>
-      </nav>
       {panel && (
         <section className="assistantPanel" aria-label="Aster assistant">
           <header>
