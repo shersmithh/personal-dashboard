@@ -2720,7 +2720,13 @@ function App() {
     </div>
   );
 }
-const preview = new URLSearchParams(location.search).get("mobile");
+const preview =
+  new Map([
+    ["/previews.html", "today"],
+    ["/tiles.html", "tiles"],
+    ["/agenda.html", "agenda"],
+  ]).get(location.pathname) ??
+  new URLSearchParams(location.search).get("mobile");
 createRoot(document.getElementById("root")!).render(
   preview && ["today", "tiles", "agenda"].includes(preview) ? (
     <MobilePreview mode={preview} />

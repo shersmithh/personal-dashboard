@@ -195,3 +195,24 @@
     margin-bottom: 14px;
   }
 }
+.prototype .demoLinks {
+  display: flex;
+  padding: 4px;
+  margin: 6px 0 10px;
+  background: #192437;
+  border-radius: 16px;
+}
+.prototype .demoLinks a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  text-transform: capitalize;
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 12px;
+}
+.prototype .demoLinks a[aria-current] {
+  background: #255db6;
+  color: white;
+}

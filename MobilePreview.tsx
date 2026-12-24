@@ -74,6 +74,21 @@ export default function MobilePreview({ mode }: { mode: string }) {
   ));
   return (
     <div className={"prototype " + mode}>
+      <div
+        className="demoLinks"
+        role="navigation"
+        aria-label="Compare previews"
+      >
+        {["today", "tiles", "agenda"].map((name, i) => (
+          <a
+            key={name}
+            aria-current={mode === name ? "page" : undefined}
+            href={i === 0 ? "/previews.html" : "/" + name + ".html"}
+          >
+            {i + 1} {name}
+          </a>
+        ))}
+      </div>
       <div className="pbar">
         <button aria-label="Menu" onClick={() => open("Menu")}>
           <Menu />
