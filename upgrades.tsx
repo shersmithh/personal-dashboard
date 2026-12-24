@@ -129,7 +129,6 @@ export function Dashboard({
                       layout: prefs.layout ?? widgets.join("|"),
                       wide: prefs.wide || "",
                       grid: prefs.grid || "",
-                      design: prefs.design || "Horizon",
                     }),
                   });
               }}
@@ -153,13 +152,9 @@ export function Dashboard({
             <button
               onClick={() => {
                 try {
-                  const { layout, wide, grid, design } = JSON.parse(prefs[key]);
-                  if (
-                    [layout, wide, grid, design].every(
-                      (x) => typeof x === "string",
-                    )
-                  )
-                    save({ ...prefs, layout, wide, grid, design });
+                  const { layout, wide, grid } = JSON.parse(prefs[key]);
+                  if ([layout, wide, grid].every((x) => typeof x === "string"))
+                    save({ ...prefs, layout, wide, grid });
                 } catch {
                   alert("Invalid preset");
                 }

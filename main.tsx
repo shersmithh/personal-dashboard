@@ -1,3 +1,4 @@
+import MobilePreview from "./MobilePreview";
 import { GemmaPanel } from "./GemmaPanel";
 import { plan, changeField } from "./commands";
 import { Mic } from "lucide-react";
@@ -2404,7 +2405,6 @@ function App() {
         (mobile ? "mobile " : "") +
         (p.theme === "Light" ? "light" : "")
       }
-      data-design={p.design || "Horizon"}
       style={p.accent ? ({ "--accent": p.accent } as React.CSSProperties) : {}}
     >
       {mobile && <div className="shade" onClick={() => H(false)} />}
@@ -2547,15 +2547,6 @@ function App() {
               </div>
               <header className="section">
                 <h2>My overview</h2>
-                <label className="designPicker">
-                  Design
-                  {options(
-                    p.design || "Horizon",
-                    ["Horizon", "Studio", "Focus"],
-                    (value) => pref("design", value),
-                    "Dashboard design",
-                  )}
-                </label>
                 <button onClick={() => open("Customize")}>
                   <SlidersHorizontal />
                   Customize
@@ -2729,4 +2720,11 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const preview = new URLSearchParams(location.search).get("mobile");
+createRoot(document.getElementById("root")!).render(
+  preview && ["today", "tiles", "agenda"].includes(preview) ? (
+    <MobilePreview mode={preview} />
+  ) : (
+    <App />
+  ),
+);
