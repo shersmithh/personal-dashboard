@@ -40,6 +40,10 @@ try {
   await page.getByText("Read review").first().waitFor();
   await page.locator(".phoneNav").getByText("Tasks").click();
   await page.getByText("Read review").waitFor();
+  await page.locator(".phoneNav").getByText("More").click();
+  await page.locator("aside").getByText("Second Brain").click();
+  await page.locator(".brainPicker select").selectOption({ index: 1 });
+  assert.equal(await page.locator(".brainTabs").isVisible(), false);
   await page.locator(".phoneNav").getByText("Home").click();
   await page.context().setOffline(false);
   await page.setViewportSize({ width: 820, height: 1024 });

@@ -153,7 +153,10 @@ function App() {
   }
   async function load() {
     try {
-      if (import.meta.env.VITE_DEVICE_ONLY === "true" || localStorage.asterMode === "device") {
+      if (
+        import.meta.env.VITE_DEVICE_ONLY === "true" ||
+        localStorage.asterMode === "device"
+      ) {
         await openDevice();
         return;
       }
@@ -209,6 +212,7 @@ function App() {
   const activeKinds = kinds.filter(visibleKind);
   const rows = (k: string) => records.filter((r) => r.kind === k);
   const go = (x: string) => {
+    if (mobile) window.scrollTo(0, 0);
     draftSet({});
     changeSection("All");
     G(x);
@@ -810,7 +814,9 @@ function App() {
       onChange={(e) => change(e.target.value)}
     >
       {values.map((v) => (
-        <option key={v}>{v}</option>
+        <option key={v} value={v}>
+          {v === "All" && label === "Filter" ? "All types" : v}
+        </option>
       ))}
     </select>
   );
@@ -1044,33 +1050,45 @@ function App() {
       </article>
     );
   }
+  function selectSection(tab: string) {
+    changeSection(tab);
+    V("List");
+    K("All");
+    Q("");
+  }
   function workspace() {
     return (
       <>
         {page === "Second Brain" && (
-          <div
-            role="group"
-            aria-label="Second Brain sections"
-            className="brainTabs"
-          >
-            {["All", ...Object.keys(brainSections)].map((tab) => (
-              <button
-                key={tab}
-                aria-pressed={section === tab}
-                className={section === tab ? "active" : ""}
-                onClick={() => {
-                  changeSection(tab);
-                  V("List");
-                  K("All");
-                  Q("");
-                }}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="brainPicker">
+              Sections
+              {options(
+                section,
+                ["All", ...Object.keys(brainSections)],
+                selectSection,
+                "Second Brain sections",
+              )}
+            </div>
+            <div
+              role="group"
+              aria-label="Second Brain sections"
+              className="brainTabs"
+            >
+              {["All", ...Object.keys(brainSections)].map((tab) => (
+                <button
+                  key={tab}
+                  aria-pressed={section === tab}
+                  className={section === tab ? "active" : ""}
+                  onClick={() => selectSection(tab)}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+          </>
         )}
-        <div className="tools">
+        <div className="tools recordTools">
           {search}
           {options(kind, ["All", ...types], K)}
           {page === "Productivity" &&
@@ -2443,7 +2461,8 @@ function App() {
           <button className="hamb" onClick={() => H(true)} aria-label="Menu">
             <Menu />
           </button>
-          <b>{page}</b>
+          <b className="desktopTitle">{page}</b>
+          <b className="phoneBrand">Aster</b>
           <span className="grow" />
           <button onClick={() => open("Search")} aria-label="Search">
             <Search />
@@ -2581,8 +2600,6 @@ function App() {
           Finance: "Finance",
           Productivity: "Tasks",
           Calendar: "Calendar",
-          "Health & Fitness": "Health",
-          "Second Brain": "Brain",
         })
           .filter(([x]) => !list(p.hidden).includes(x))
           .map(([x, label]) => {
@@ -2601,6 +2618,18 @@ function App() {
               </button>
             );
           })}
+        <button
+          aria-expanded={mobile}
+          aria-current={
+            ["Overview", "Finance", "Productivity", "Calendar"].includes(page)
+              ? undefined
+              : "page"
+          }
+          onClick={() => H(true)}
+        >
+          <Menu />
+          More
+        </button>
       </nav>
       {panel && (
         <section className="assistantPanel" aria-label="Aster assistant">
@@ -2629,16 +2658,18 @@ function App() {
                 {localMode ? "Stored on this device" : "Private workspace"}
               </p>
               <button onClick={() => go("Settings")}>Settings</button>
-              {import.meta.env.VITE_DEVICE_ONLY !== "true" && (<button
-                onClick={async () => {
-                  if (localMode) {
-                    localStorage.removeItem("asterMode");
-                  } else await api("logout", {});
-                  location.reload();
-                }}
-              >
-                {localMode ? "Check for server workspace" : "Sign out"}
-              </button>)}
+              {import.meta.env.VITE_DEVICE_ONLY !== "true" && (
+                <button
+                  onClick={async () => {
+                    if (localMode) {
+                      localStorage.removeItem("asterMode");
+                    } else await api("logout", {});
+                    location.reload();
+                  }}
+                >
+                  {localMode ? "Check for server workspace" : "Sign out"}
+                </button>
+              )}
             </>
           ) : modal === "Search" || modal === "Quick create" ? (
             <>

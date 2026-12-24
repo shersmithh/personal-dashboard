@@ -1150,3 +1150,75 @@ dialog summary svg {
     flex-shrink: 0;
   }
 }
+
+.brainPicker {
+  display: none;
+}
+@media (max-width: 740px) {
+  .top .hamb,
+  .brainTabs {
+    display: none;
+  }
+  .top button,
+  .phoneNav button,
+  aside nav button,
+  .recordTools > *,
+  .section button {
+    min-height: 44px;
+  }
+  .top button {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .phoneNav {
+    gap: 3px;
+    padding-inline: 8px;
+  }
+  .phoneNav button {
+    font-size: 12px;
+    border-radius: 14px;
+  }
+  .brainPicker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--dim);
+    margin-top: 12px;
+  }
+  .brainPicker select {
+    flex: 1;
+    min-height: 44px;
+  }
+  .recordTools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0 16px;
+  }
+  .recordTools input[type="search"] {
+    min-width: 0;
+    grid-column: 1 / -1;
+  }
+  .recordTools select:only-of-type {
+    grid-column: 1 / -1;
+  }
+  .recordTools :is(button, .upload) {
+    justify-content: center;
+  }
+}
+.phoneBrand {
+  display: none;
+}
+@media (max-width: 740px) {
+  .top .desktopTitle {
+    display: none;
+  }
+  .top .phoneBrand {
+    display: block;
+    color: var(--accent);
+    font-size: 19px;
+  }
+  .recordTools .upload {
+    margin: 0;
+  }
+}
