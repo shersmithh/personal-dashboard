@@ -115,7 +115,7 @@ try {
   await page.locator("dialog").waitFor({ state: "detached" });
   await click("Changed task");
   await click("Delete");
-  assert.equal(await page.getByText("Changed task").count(), 0);
+  await page.getByText("Changed task").waitFor({ state: "detached" });
   await page.locator("aside").getByText("Finance").click();
   await click("New Account");
   await page.getByLabel("title", { exact: true }).fill("Test account");

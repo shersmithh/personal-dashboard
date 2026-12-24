@@ -1,0 +1,11 @@
+{
+  "framework": "vite",
+  "buildCommand": "VITE_DEVICE_ONLY=true npm run build",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    }
+  ]
+}

@@ -153,7 +153,7 @@ function App() {
   }
   async function load() {
     try {
-      if (localStorage.asterMode === "device") {
+      if (import.meta.env.VITE_DEVICE_ONLY === "true" || localStorage.asterMode === "device") {
         await openDevice();
         return;
       }
@@ -2629,7 +2629,7 @@ function App() {
                 {localMode ? "Stored on this device" : "Private workspace"}
               </p>
               <button onClick={() => go("Settings")}>Settings</button>
-              <button
+              {import.meta.env.VITE_DEVICE_ONLY !== "true" && (<button
                 onClick={async () => {
                   if (localMode) {
                     localStorage.removeItem("asterMode");
@@ -2638,7 +2638,7 @@ function App() {
                 }}
               >
                 {localMode ? "Check for server workspace" : "Sign out"}
-              </button>
+              </button>)}
             </>
           ) : modal === "Search" || modal === "Quick create" ? (
             <>
