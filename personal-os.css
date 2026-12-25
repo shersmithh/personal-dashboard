@@ -1,0 +1,286 @@
+.osTop .phoneBrand,
+.osTop .ask {
+  display: none;
+}
+.osGreeting {
+  min-width: 0;
+}
+.osGreeting b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 22px;
+  letter-spacing: -0.7px;
+}
+.osGreeting small {
+  display: block;
+  color: var(--dim);
+  margin-top: 3px;
+}
+.osGrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 18px;
+  grid-auto-flow: dense;
+}
+.osCard {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 23px;
+  padding: 22px;
+  min-width: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  overflow-wrap: anywhere;
+}
+button.osCard:hover {
+  background: color-mix(in srgb, var(--panel), var(--text) 4%);
+  color: var(--text);
+}
+.osCard strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 600;
+  min-height: 32px;
+}
+.osCard strong > svg {
+  color: var(--accent);
+}
+.osCard strong :is(small, button) {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dim);
+  padding: 0;
+}
+.osCard strong button {
+  min-height: 36px;
+}
+.activityOS {
+  grid-column: span 5;
+}
+.spendingOS {
+  grid-column: span 4;
+}
+.osMetrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 12px;
+  flex: 1;
+  margin-top: 12px;
+}
+.osMetrics svg {
+  width: 55%;
+  height: auto;
+  max-width: 220px;
+}
+.osMetrics > div {
+  display: grid;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.osMetrics b {
+  font-size: 18px;
+  color: var(--text);
+}
+.osValue {
+  font-size: 32px;
+  letter-spacing: -1px;
+  margin: 16px 0 4px;
+}
+.osBars {
+  display: flex;
+  gap: 5%;
+  flex: 1;
+  min-height: 80px;
+  padding-top: 18px;
+}
+.osBars span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.osBars i {
+  width: 100%;
+  max-width: 34px;
+  background: #666870;
+  border-radius: 5px;
+  min-height: 3px;
+}
+.osBars span:last-child i {
+  background: #3985ff;
+}
+.prioritiesOS,
+.agendaOS {
+  grid-column: span 6;
+  min-height: 290px;
+}
+.osGrid .box {
+  border-radius: 50%;
+}
+.osCard .line,
+.osCard .event {
+  min-height: 52px;
+}
+.osCard .grow {
+  overflow-wrap: anywhere;
+}
+.askOS {
+  grid-column: 10/13;
+  grid-row: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+}
+.askOS button:first-child {
+  flex-direction: column;
+  font-size: 20px;
+  font-weight: 600;
+  padding: 0;
+  width: 100%;
+}
+.askOS button:first-child svg {
+  width: 100%;
+  height: 147px;
+  filter: drop-shadow(0 0 12px #4388ff99);
+}
+.askOS button:last-child {
+  border-radius: 22px;
+  background: var(--soft);
+  min-height: 44px;
+  color: var(--accent);
+}
+.osTop button.primary {
+  background: #2468ef;
+  color: white;
+}
+@media (min-width: 901px) {
+  .app.compact {
+    --side: 76px;
+  }
+}
+@media (max-width: 1100px) {
+  .osGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .osGrid .osCard {
+    grid-column: span 1;
+    padding: 16px;
+  }
+  .osGrid .askOS {
+    grid-column: 1/-1;
+    grid-row: auto;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 4px 14px;
+  }
+  .askOS button:first-child {
+    flex-direction: row;
+    width: auto;
+    font-size: 16px;
+  }
+  .askOS button:first-child svg {
+    width: 72px;
+    height: 62px;
+  }
+  .osMetrics svg {
+    width: 49%;
+  }
+}
+@media (max-width: 740px) {
+  .osTop button[aria-label="Quick create"] {
+    position: static;
+    height: 40px;
+    width: 40px;
+    border-radius: 13px;
+  }
+  .osTop .osGreeting b {
+    font-size: 18px;
+  }
+  .osGreeting small {
+    font-size: 11px;
+  }
+  .osTop + .content {
+    padding: 12px 14px calc(20px + env(safe-area-inset-bottom));
+  }
+  .osGrid .activityOS,
+  .osGrid .prioritiesOS {
+    grid-column: 1/-1;
+  }
+  .osCard strong {
+    font-size: 14px;
+    min-height: 24px;
+  }
+  .osCard strong small {
+    display: none;
+  }
+  .osMetrics {
+    margin-top: 6px;
+  }
+  .osMetrics svg {
+    width: 52%;
+    max-width: 163px;
+  }
+  .osMetrics > div {
+    gap: 9px;
+  }
+  .osValue {
+    font-size: clamp(19px, 5.7vw, 25px);
+    margin-top: 10px;
+  }
+  .osBars {
+    display: none;
+  }
+  .osGrid .prioritiesOS {
+    min-height: 0;
+    padding: 7px 15px;
+  }
+  .osCard .line {
+    min-height: 45px;
+  }
+  .osCard .line .grow {
+    padding: 7px 2px;
+    font-size: 13px;
+  }
+  .osGrid .askOS {
+    padding: 2px 12px;
+  }
+  .askOS button:last-child {
+    width: 44px;
+    justify-content: center;
+  }
+  .osGrid .osCard {
+    border-radius: 19px;
+  }
+}
+.osWidgets summary {
+  cursor: pointer;
+  padding: 14px 0;
+  color: var(--accent);
+}
+.osGrid + .section {
+  margin-top: 30px;
+}
+.osMetrics > svg {
+  stroke-width: 0;
+}
+.osMetrics circle {
+  stroke-width: 16px;
+}
+.askOS ellipse {
+  stroke-width: 0.85;
+}

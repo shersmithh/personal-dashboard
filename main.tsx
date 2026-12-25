@@ -42,7 +42,6 @@ import {
   RotateCcw,
   Download,
   ChevronDown,
-  Sunrise,
   Flame,
 } from "lucide-react";
 import Markdown from "react-markdown";
@@ -67,6 +66,7 @@ import {
 import Landscape from "./Landscape";
 import "@fontsource-variable/dm-sans";
 import "./style.css";
+import "./personal-os.css";
 const icons: Record<string, typeof Asterisk> = {
   Overview: LayoutDashboard,
   Finance: Wallet,
@@ -131,7 +131,7 @@ function App() {
     [view, V] = useState("List"),
     [now, N] = useState(new Date()),
     [date, T] = useState(day()),
-    [collapsed, C] = useState(false),
+    [collapsed, C] = useState(true),
     [mobile, H] = useState(false),
     [busy, W] = useState(false),
     [stream, S] = useState(""),
@@ -2406,7 +2406,7 @@ function App() {
   }
   const hour = now.getHours(),
     finished = tasks.filter((r) => !done(r)).length;
-  function phoneHome() {
+  function personalHome() {
     const visible = (section: string) => !list(p.hidden).includes(section);
     const sumToday = (kind: string) =>
       total(rows(kind).filter((r) => r.date === today));
@@ -2418,64 +2418,205 @@ function App() {
           !(r.kind === "Task" && done(r)),
       )
       .slice(0, 1);
-    const tiles = [
-      ["Productivity", "Tasks", finished + " left"],
-      ["Calendar", "Calendar", schedule.length + " scheduled"],
-      ["Finance", "Finance", money(sumToday("Expense")) + " spent"],
-      [
-        "Health & Fitness",
-        "Health",
-        sumToday("Steps").toLocaleString() + " steps",
-      ],
+    const stats = [
+      {
+        label: "Steps",
+        value: sumToday("Steps"),
+        goal: 10000,
+        unit: "",
+        color: "#448aff",
+      },
+      {
+        label: "Exercise",
+        value: rows("Workout")
+          .filter((r) => r.date === today)
+          .reduce((n, r) => n + (Number(r.duration) || 0), 0),
+        goal: 45,
+        unit: " min",
+        color: "#36dfcf",
+      },
+      {
+        label: "Sleep",
+        value: sumToday("Sleep"),
+        goal: 8,
+        unit: " h",
+        color: "#ba8bff",
+      },
     ];
+    const expenses = rows("Expense");
+    const amounts = week.map((d) =>
+      total(expenses.filter((r) => r.date === d)),
+    );
+    const peak = Math.max(1, ...amounts);
     return (
-      <div className="phoneHome">
-        <div className="homeTiles">
-          {tiles
-            .filter(([key]) => visible(key))
-            .map(([key, label, value]) => {
-              const Icon = icons[key];
-              return (
-                <button key={key} onClick={() => go(key)}>
-                  <span>
-                    <Icon />
-                    {label}
-                  </span>
-                  <strong>{value}</strong>
-                </button>
-              );
-            })}
-        </div>
+      <div className="osGrid">
+        {visible("Health & Fitness") && (
+          <button
+            className="osCard activityOS"
+            onClick={() => go("Health & Fitness")}
+          >
+            <strong>
+              <HeartPulse />
+              Activity<small>Today</small>
+            </strong>
+            <div className="osMetrics">
+              <svg viewBox="0 0 210 210" aria-hidden="true">
+                {stats.map(({ value, goal, color }, i) => (
+                  <g
+                    key={color}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth="16"
+                    transform="rotate(-90 105 105)"
+                  >
+                    <circle cx="105" cy="105" r={94 - i * 21} opacity=".15" />
+                    {value > 0 && (
+                      <circle
+                        cx="105"
+                        cy="105"
+                        r={94 - i * 21}
+                        pathLength="100"
+                        strokeLinecap="round"
+                        strokeDasharray={
+                          Math.min(100, (value / goal) * 100) + " 100"
+                        }
+                      />
+                    )}
+                  </g>
+                ))}
+                <path
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  fill="none"
+                  d="M82 105h11l8-20 10 40 6-20h11"
+                />
+              </svg>
+              <div>
+                {stats.map((m) => (
+                  <div key={m.label}>
+                    <small style={{ color: m.color }}>● {m.label}</small>
+                    <div>
+                      <b>{m.value.toLocaleString()}</b> /{" "}
+                      {m.goal.toLocaleString()}
+                      {m.unit}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </button>
+        )}
+        {visible("Finance") && (
+          <button className="osCard spendingOS" onClick={() => go("Finance")}>
+            <strong>
+              <Wallet />
+              Spending<small>7 days</small>
+            </strong>
+            <b className="osValue">{money(sumToday("Expense"))}</b>
+            <small>Today</small>
+            <div className="osBars">
+              {week.map((d, i) => (
+                <span
+                  key={d}
+                  title={fmt(d) + " · " + money(amounts[i])}
+                  aria-label={fmt(d) + " " + money(amounts[i])}
+                >
+                  <i
+                    style={{
+                      height: Math.max(3, (amounts[i] / peak) * 100) + "%",
+                    }}
+                  />
+                  {d.slice(-2)}
+                </span>
+              ))}
+            </div>
+          </button>
+        )}
+        {visible("Calendar") && phone && (
+          <button className="osCard nextOS" onClick={() => go("Calendar")}>
+            <strong>
+              <Clock3 />
+              Up next
+            </strong>
+            <b className="osValue">
+              {next.length ? clock(next[0].time) : "Free"}
+            </b>
+            <small>{next[0]?.title || "No upcoming events"}</small>
+          </button>
+        )}
         {visible("Productivity") && (
-          <>
-            <h2>Today’s priorities</h2>
-            <article>
-              {tasks.length ? (
-                tasks.map((r) => task(r))
-              ) : (
-                <button className="empty" onClick={() => create("Task")}>
-                  <Plus />
-                  Add your first task
-                </button>
-              )}
-            </article>
-          </>
+          <section className="osCard prioritiesOS">
+            <strong>
+              <SquareCheckBig />
+              Priorities
+              <button
+                aria-label="View priorities"
+                onClick={() => go("Productivity")}
+              >
+                {finished} left <ChevronRight />
+              </button>
+            </strong>
+            {tasks.length ? (
+              tasks.slice(0, 4).map((r) => task(r))
+            ) : (
+              <button className="empty" onClick={() => create("Task")}>
+                <Plus />
+                Add your first task
+              </button>
+            )}
+          </section>
         )}
-        {visible("Calendar") && (
-          <>
-            <h2>Up next</h2>
-            <article>
-              {next.length ? (
-                events(next)
-              ) : (
-                <button className="empty" onClick={() => create("Event")}>
-                  <Plus />
-                  Add an event
-                </button>
-              )}
-            </article>
-          </>
+        {!phone && visible("Calendar") && (
+          <section className="osCard agendaOS">
+            <strong>
+              <CalendarDays />
+              Today’s agenda
+              <button aria-label="View agenda" onClick={() => go("Calendar")}>
+                <ArrowUpRight />
+              </button>
+            </strong>
+            {schedule.length ? (
+              events(schedule.slice(0, 4))
+            ) : (
+              <button className="empty" onClick={() => create("Event")}>
+                <Plus />
+                Add an event
+              </button>
+            )}
+          </section>
         )}
+        <section className="osCard askOS">
+          <button onClick={() => open("Ask Aster")}>
+            <svg viewBox="0 0 220 160" aria-hidden="true">
+              <defs>
+                <linearGradient id="orb">
+                  <stop stopColor="#696bff" />
+                  <stop offset=".6" stopColor="#449dff" />
+                  <stop offset="1" stopColor="#8bf3ff" />
+                </linearGradient>
+              </defs>
+              {Array.from({ length: 38 }, (_, k) => (
+                <ellipse
+                  key={k}
+                  cx="110"
+                  cy="80"
+                  rx="56"
+                  ry={27 + 9 * Math.cos(0.21 * k)}
+                  transform={"rotate(" + k * 4.7 + " 110 80)"}
+                  stroke="url(#orb)"
+                  opacity=".67"
+                  fill="none"
+                  strokeWidth=".85"
+                />
+              ))}
+            </svg>
+            Ask Aster
+          </button>
+          <button aria-label="Voice command" onClick={() => voiceCommand()}>
+            <Mic />
+            {!phone && "Voice command"}
+          </button>
+        </section>
       </div>
     );
   }
@@ -2496,7 +2637,7 @@ function App() {
           <Asterisk />
           <span>Aster</span>
           <button
-            aria-label="Collapse sidebar"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             onClick={() => (window.innerWidth < 901 ? H(false) : C(!collapsed))}
           >
             <PanelLeft />
@@ -2540,11 +2681,26 @@ function App() {
         </div>
       </aside>
       <main>
-        <div className="top">
+        <div className={page === "Overview" ? "top osTop" : "top"}>
           <button className="hamb" onClick={() => H(true)} aria-label="Menu">
             <Menu />
           </button>
-          <b className="desktopTitle">{page}</b>
+          {page === "Overview" ? (
+            <div className="osGreeting">
+              <b>
+                {hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening"},{" "}
+                {name.split(" ")[0]}
+              </b>
+              <small>
+                {now.toLocaleDateString(
+                  p.format === "DD/MM" ? "en-GB" : "en-US",
+                  { weekday: "long", month: "long", day: "numeric" },
+                )}
+              </small>
+            </div>
+          ) : (
+            <b className="desktopTitle">{page}</b>
+          )}
           <b className="phoneBrand">Aster</b>
           <span className="grow" />
           <button onClick={() => open("Search")} aria-label="Search">
@@ -2559,14 +2715,16 @@ function App() {
             <Bell />
             {alertCount || ""}
           </button>
-          <button
-            className="micButton"
-            title="Voice command"
-            aria-label="Voice command"
-            onClick={() => voiceCommand()}
-          >
-            <Mic />
-          </button>
+          {page !== "Overview" && (
+            <button
+              className="micButton"
+              title="Voice command"
+              aria-label="Voice command"
+              onClick={() => voiceCommand()}
+            >
+              <Mic />
+            </button>
+          )}
           <button
             aria-label="Ask Aster"
             className="ask"
@@ -2587,69 +2745,35 @@ function App() {
         <div className="content">
           {page === "Overview" ? (
             <>
-              <div className="hero">
-                <Landscape />
-                <div className="heroText">
-                  <div className="date">
-                    <Sunrise />
-                    {now.toLocaleDateString(
-                      p.format === "DD/MM" ? "en-GB" : "en-US",
-                      { weekday: "long", month: "long", day: "numeric" },
-                    )}{" "}
-                    <i /> {clock(now.toTimeString().slice(0, 5))}
-                  </div>
-                  <h1>
-                    Good{" "}
-                    {hour < 12
-                      ? "morning"
-                      : hour < 18
-                        ? "afternoon"
-                        : "evening"}
-                    , {name.split(" ")[0]}
-                    <em>.</em>
-                  </h1>
-                  <p>
-                    You have{" "}
-                    <b>
-                      {finished} {finished === 1 ? "priority" : "priorities"}
-                    </b>{" "}
-                    and{" "}
-                    <b>
-                      {schedule.length}{" "}
-                      {schedule.length === 1 ? "event" : "events"}
-                    </b>{" "}
-                    today.
-                  </p>
-                  <button
-                    onClick={() => {
-                      open("Ask Aster");
-                      if (ready) ask("Prepare my daily briefing");
-                    }}
-                  >
-                    <Sparkles />
-                    Daily briefing
-                    <ChevronRight />
-                  </button>
-                </div>
-              </div>
-              {phone ? (
-                phoneHome()
-              ) : (
+              {personalHome()}
+              {!phone && (
                 <>
                   <header className="section">
                     <h2>My overview</h2>
+                    <button
+                      onClick={() => {
+                        open("Ask Aster");
+                        if (ready) ask("Prepare my daily briefing");
+                      }}
+                    >
+                      <Sparkles />
+                      Daily briefing
+                    </button>
                     <button onClick={() => open("Customize")}>
                       <SlidersHorizontal />
                       Customize
                     </button>
                   </header>
-                  <Dashboard
-                    prefs={p}
-                    save={(prefs) => save({ prefs })}
-                    items={layout
-                      .map((name) => ({ name, node: widget(name) }))
-                      .filter((i) => i.node)}
-                  />
+                  <details className="osWidgets">
+                    <summary>More widgets</summary>
+                    <Dashboard
+                      prefs={p}
+                      save={(prefs) => save({ prefs })}
+                      items={layout
+                        .map((name) => ({ name, node: widget(name) }))
+                        .filter((i) => i.node)}
+                    />
+                  </details>
                 </>
               )}
             </>

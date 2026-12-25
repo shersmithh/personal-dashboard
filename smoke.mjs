@@ -14,7 +14,7 @@ try {
     console.error(e);
     errors.push(e);
   });
-  await page.goto("http://127.0.0.1:3000");
+  await page.goto(process.env.SMOKE_URL || "http://127.0.0.1:3000");
   const click = (text) => page.getByText(text, { exact: true }).first().click();
   await page.getByText("My overview").waitFor();
   await page.waitForTimeout(500);
@@ -39,10 +39,10 @@ try {
   await page.reload();
   await page.getByText("Read review").first().waitFor();
   await page.getByLabel("Toggle Read review").click();
-  await page.locator(".homeTiles").getByText("0 left").waitFor();
+  await page.locator(".prioritiesOS").getByText("0 left").waitFor();
   await page.getByLabel("Toggle Read review").click();
-  await page.locator(".homeTiles").getByText("1 left").waitFor();
-  await page.locator(".homeTiles").getByText("Tasks").click();
+  await page.locator(".prioritiesOS").getByText("1 left").waitFor();
+  await page.locator(".prioritiesOS").getByLabel("View priorities").click();
   await page.getByText("Read review").waitFor();
   await page.getByLabel("Menu", { exact: true }).click();
   await page.locator("aside").getByText("Second Brain").click();
@@ -55,6 +55,7 @@ try {
   await page.waitForTimeout(300);
   await page.screenshot({ path: "/tmp/tablet.png" });
   await page.setViewportSize({ width: 1360, height: 940 });
+  await page.getByLabel("Expand sidebar").click();
   assert.equal(
     await page.locator("aside").getByText("Goals & Habits").count(),
     0,
@@ -102,6 +103,7 @@ try {
   await navigate("Settings");
   await page.getByLabel("theme").selectOption("Light");
   await page.locator("aside").getByText("Overview").click();
+  await click("More widgets");
   await click("Customize");
   await page.getByRole("button", { name: "Move down Priorities" }).click();
   await page
@@ -112,6 +114,12 @@ try {
   await page.keyboard.press("Escape");
   await page.reload();
   await page.locator(".light").waitFor();
+  await click("More widgets");
+  await page
+    .locator("article h3")
+    .first()
+    .filter({ hasText: "Schedule" })
+    .waitFor();
   assert.equal(
     await page.locator("article h3").first().innerText(),
     "Schedule",
@@ -125,6 +133,7 @@ try {
   await click("Changed task");
   await click("Delete");
   await page.getByText("Changed task").waitFor({ state: "detached" });
+  await page.getByLabel("Expand sidebar").click();
   await page.locator("aside").getByText("Finance").click();
   await click("New Account");
   await page.getByLabel("title", { exact: true }).fill("Test account");
