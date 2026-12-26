@@ -84,17 +84,18 @@ export async function registry() {
 export function matchesKey(key, payload) {
   return payload.keyId ? key.id === payload.keyId : key.legacy === true;
 }
-export async function session(req, registered) {
+export async function validSession(row) {
+  if (!row) return false;
+  if (row.payload.method === "code") return row.expires === null;
+  if (!(row.expires > Date.now())) return false;
+  return (await registry()).keys.some((k) => matchesKey(k, row.payload));
+}
+export async function session(req) {
   const token = cookie(req, "__Host-nexus");
   if (!token) return null;
   const id = hash(token);
-  const [row] = await rows("GET", {
-    id: "eq.session-" + id,
-    expires: "gt." + Date.now(),
-  });
-  if (!row) return null;
-  const keys = registered ?? (await registry()).keys;
-  return keys.some((k) => matchesKey(k, row.payload)) ? id : null;
+  const [row] = await rows("GET", { id: "eq.session-" + id });
+  return (await validSession(row)) ? id : null;
 }
 export async function allowed(req, res) {
   if (!enabled) return true;

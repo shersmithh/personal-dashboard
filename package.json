@@ -13,8 +13,6 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@mlc-ai/web-llm": "^0.2.89",
-    "@simplewebauthn/browser": "^14.2.0",
-    "@simplewebauthn/server": "^14.2.1",
     "@types/papaparse": "^5.5.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

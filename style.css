@@ -1186,3 +1186,30 @@ dialog summary svg {
   text-overflow: ellipsis;
   color: var(--dim);
 }
+
+.login.nexus-access {
+  min-height: 100dvh;
+  overflow: visible;
+  padding-block: 20px;
+}
+.nexus-access h2 {
+  font-size: 18px;
+}
+.nexus-access form {
+  display: block;
+}
+.nexus-access input {
+  font-size: 16px;
+  margin-top: 8px;
+}
+.nexus-access button {
+  width: 100%;
+  min-height: 48px;
+  touch-action: manipulation;
+}
+.nexus-access [role="alert"] {
+  color: #ffc5bd;
+  background: #522a2b;
+  border-radius: 8px;
+  padding: 12px;
+}

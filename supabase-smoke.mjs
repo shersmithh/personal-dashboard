@@ -49,21 +49,11 @@ try {
   async function device() {
     const p = await browser.newPage({
       serviceWorkers: "block",
+      hasTouch: true,
+      isMobile: true,
       viewport: { width: 390, height: 844 },
     });
     p.setDefaultTimeout(5000);
-    const c = await p.context().newCDPSession(p);
-    await c.send("WebAuthn.enable");
-    await c.send("WebAuthn.addVirtualAuthenticator", {
-      options: {
-        protocol: "ctap2",
-        transport: "internal",
-        hasResidentKey: true,
-        hasUserVerification: true,
-        isUserVerified: true,
-        automaticPresenceSimulation: true,
-      },
-    });
     return p;
   }
   const p = await device();
@@ -91,7 +81,7 @@ try {
       }),
   );
   p.on("dialog", (d) => d.accept());
-  const btn = (name) => p.getByRole("button", { name, exact: true }).click();
+  const btn = (name) => p.getByRole("button", { name, exact: true }).tap();
   try {
     assert.equal(
       (
@@ -102,12 +92,12 @@ try {
       ).status(),
       401,
     );
-    await p.getByLabel("Owner setup code").fill("bad");
-    await btn("Verify setup code");
+    await p.getByLabel("Setup code").fill("bad");
+    await btn("Sign in");
     await p.getByText("Check your setup code.").waitFor();
-    await p.getByLabel("Owner setup code").fill(process.env.NEXUS_SETUP_CODE);
-    await btn("Verify setup code");
-    await btn("Create owner passkey");
+    await p.getByLabel("Setup code").fill(process.env.NEXUS_SETUP_CODE);
+    await btn("Sign in");
+
     await p.locator(".osGrid").waitFor();
     assert.equal(db.get("workspace").revision, 1);
     const save = () =>
@@ -120,59 +110,48 @@ try {
     const cookie = (await p.context().cookies()).find(
       (x) => x.name === "__Host-nexus",
     );
-    assert.ok(Math.abs(cookie.expires - Date.now() / 1000 - 7776000) < 30);
+    assert.ok(
+      cookie.httpOnly &&
+        cookie.secure &&
+        cookie.expires > Date.now() / 1000 + 390 * 86400,
+    );
+    const { hash } = await import("./access.mjs");
+    const session = db.get("session-" + hash(cookie.value));
+    assert.equal(session.expires, null);
+    db.set("nexus:owner", { id: "nexus:owner", payload: { id: "old" } });
+    session.payload = { name: "Laptop", keyId: "old" };
+    session.expires = Date.now() + 60000;
     await p.reload();
     await p.locator(".osGrid").waitFor();
-    await btn("Menu");
-    await p.locator("aside").getByText("Settings").click();
-    await btn("System");
-    await btn("Sign out");
-    await btn("Sign in with passkey");
-    await p.locator(".osGrid").waitFor();
+    assert.equal(session.expires, null);
     const phone = await device();
     await phone.goto(root);
-    const tap = (name) =>
-      phone.getByRole("button", { name, exact: true }).click();
-    await tap("Add this device with setup code");
-    await phone.getByLabel("Owner setup code").fill("invalid");
-    await tap("Verify setup code");
-    await phone.getByText("Check your setup code.").waitFor();
-    await phone
-      .getByLabel("Owner setup code")
-      .fill(process.env.NEXUS_SETUP_CODE);
-    await tap("Verify setup code");
-    await tap("Create passkey on this device");
+    await phone.getByLabel("Setup code").fill(process.env.NEXUS_SETUP_CODE);
+    await phone.getByLabel("Setup code").press("Enter");
     await phone.locator(".osGrid").waitFor();
-    await tap("Menu");
-    await phone.locator("aside").getByText("Settings").click();
-    await tap("System");
-    await tap("Sign out");
-    await tap("Sign in with passkey");
+    await phone.reload();
     await phone.locator(".osGrid").waitFor();
     await p.reload();
     await p.locator(".osGrid").waitFor();
     await btn("Menu");
     await p.locator("aside").getByText("Settings").click();
     await btn("System");
-    await btn("Remove passkey");
-    await p.getByText("Trusted devices").waitFor({ state: "hidden" });
+    await btn("Revoke");
+    await p.locator(".osGrid").waitFor({ state: "hidden" });
     await p.locator(".osGrid").waitFor();
     assert.equal(
       (await phone.request.get(root + "/api/workspace")).status(),
       401,
     );
-    assert.equal((await p.request.get(root + "/api/workspace")).status(), 200);
-    const sessions = [...db.values()].filter(
-      (r) =>
-        r.id.startsWith("session-") &&
-        r.payload.keyId === db.get("nexus:owner").payload.keys[0].id,
+    await btn("Menu");
+    await p.locator("aside").getByText("Settings").click();
+    await btn("System");
+    await btn("Sign out");
+    await p.getByLabel("Setup code").waitFor();
+    assert.equal((await p.request.get(root + "/api/workspace")).status(), 401);
+    console.log(
+      "Code login, workspace, legacy upgrade, persistence, revocation and logout passed",
     );
-    assert.equal(sessions.length, 1);
-    assert.ok(Math.abs(sessions[0].expires - Date.now() - 7776000000) < 30000);
-    sessions[0].expires = 0;
-    await p.reload();
-    await p.getByText("Sign in with passkey").waitFor();
-    console.log("Passkey, 90-day session, logout, login, server expiry passed");
   } catch (e) {
     console.log((await p.locator("body").innerText()).slice(0, 300));
     throw e;
