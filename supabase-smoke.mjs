@@ -36,7 +36,7 @@ Object.assign(process.env, {
   SUPABASE_SECRET_KEY: "test",
 });
 app.all("/api/workspace", (await import("./api/workspace.mjs")).default);
-app.post("/api/access", (await import("./api/access.mjs")).default);
+app.all("/api/access", (await import("./api/access.mjs")).default);
 app.post("/api/aster", (await import("./api/aster.mjs")).default);
 app.use(express.static("dist"));
 const server = app.listen(4873, "localhost");
@@ -62,7 +62,13 @@ try {
       automaticPresenceSimulation: true,
     },
   });
+  await p.route("**/api/access", (route) =>
+    route.fulfill({ status: 503, json: { error: "Supabase unavailable" } }),
+  );
   await p.goto(root);
+  await p.getByText("Supabase unavailable").waitFor();
+  await p.unroute("**/api/access");
+  await p.getByRole("button", { name: "Try again" }).click();
   assert.equal((await p.request.get(root + "/api/workspace")).status(), 401);
   await p.evaluate(
     () =>

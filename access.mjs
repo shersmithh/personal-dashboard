@@ -22,13 +22,24 @@ export function setCookie(name, token, seconds) {
     "; Secure; HttpOnly; SameSite=Lax"
   );
 }
+export class DatabaseError extends Error {}
 export async function rows(method, filters = {}, body) {
-  const url = new URL("/rest/v1/nexus", process.env.SUPABASE_URL);
+  const base = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_SECRET_KEY?.trim();
+  if (!base || !URL.canParse(base))
+    throw new DatabaseError(
+      "Check SUPABASE_URL in Vercel Production. Use the full HTTPS project URL.",
+    );
+  if (!key || key.startsWith("sb_publishable_"))
+    throw new DatabaseError(
+      "Set SUPABASE_SECRET_KEY in Vercel Production using the Supabase secret key.",
+    );
+  const url = new URL("/rest/v1/nexus", base);
   url.search = new URLSearchParams(filters);
   const res = await fetch(url, {
     method,
     headers: {
-      apikey: process.env.SUPABASE_SECRET_KEY,
+      apikey: key,
       "Content-Type": "application/json",
       Prefer: "return=representation",
     },
@@ -36,7 +47,24 @@ export async function rows(method, filters = {}, body) {
     signal: AbortSignal.timeout(8000),
   });
   if (res.status === 409 && method === "POST") return [];
-  if (!res.ok) throw Error("Supabase unavailable");
+  if (!res.ok) {
+    const { code } = await res.json().catch(() => ({}));
+    if (code === "42501")
+      throw new DatabaseError(
+        "Supabase denied table access. Check the service_role grants in nexus.sql.",
+      );
+    if (res.status === 401 || res.status === 403)
+      throw new DatabaseError(
+        "Supabase rejected access. Check that SUPABASE_SECRET_KEY and SUPABASE_URL belong to the same project.",
+      );
+    if (res.status === 404)
+      throw new DatabaseError(
+        "Supabase could not find public.nexus. Check the project URL, Data API and table.",
+      );
+    throw new DatabaseError(
+      "Supabase returned HTTP " + res.status + ". Try again.",
+    );
+  }
   return res.json();
 }
 export async function insert(id, payload, seconds) {

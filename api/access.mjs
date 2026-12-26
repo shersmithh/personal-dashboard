@@ -9,6 +9,7 @@ import {
   origin,
   enabled,
   rows,
+  DatabaseError,
   insert,
   session,
   hash,
@@ -24,12 +25,14 @@ export default async function access(req, res) {
   const fail = (status, error) => res.status(status).json({ error });
   if (!enabled) return res.json({ mode: "public" });
   if (
-    req.method !== "POST" ||
-    req.headers.origin !== origin ||
-    req.headers["content-type"] !== "application/json"
+    req.method !== "GET" &&
+    (req.method !== "POST" ||
+      req.headers.origin !== origin ||
+      req.headers["content-type"]?.split(";")[0] !== "application/json")
   )
     return fail(403, "Open the primary Nexus address.");
-  const { action, code, response, id } = req.body || {};
+  const { action, code, response, id } =
+    req.method === "GET" ? { action: "status" } : req.body || {};
   try {
     const current = await session(req);
     if (action === "logout" || action === "revoke") {
@@ -152,7 +155,12 @@ export default async function access(req, res) {
       setCookie("__Host-nexus-flow", "", 0),
     ]);
     return res.json({ ok: true });
-  } catch {
-    return fail(503, "Check Nexus Supabase configuration and connection.");
+  } catch (e) {
+    return fail(
+      503,
+      e instanceof DatabaseError
+        ? e.message
+        : "Nexus could not reach Supabase. Check the project URL and whether the project is paused.",
+    );
   }
 }

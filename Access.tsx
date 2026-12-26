@@ -18,12 +18,19 @@ type State = {
 const Devices = createContext<Device[]>([]);
 async function request(action: string, body: object = {}) {
   const res = await fetch("/api/access", {
-    method: "POST",
+    method: action === "status" ? "GET" : "POST",
+    cache: "no-store",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, ...body }),
-    signal: AbortSignal.timeout(12000),
+    body: action === "status" ? undefined : JSON.stringify({ action, ...body }),
+    signal: AbortSignal.timeout?.(20000),
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => {
+    throw Error(
+      "The Nexus sign-in service returned HTTP " +
+        res.status +
+        ". Check the Vercel deployment.",
+    );
+  });
   if (!res.ok) throw Error(data.error || "Sign-in failed.");
   return data;
 }
@@ -61,6 +68,7 @@ export function TrustedDevices() {
   );
 }
 export function Access({ children }: { children: ReactNode }) {
+  const [attempt, retry] = useState(0);
   const [state, set] = useState<State>(),
     [code, input] = useState(""),
     [busy, wait] = useState(false),
@@ -70,11 +78,18 @@ export function Access({ children }: { children: ReactNode }) {
     async function check() {
       try {
         const data = await request("status");
-        if (active) set(data);
-      } catch {
+        if (data.mode === "public")
+          throw Error(
+            "Private access is disabled. Check NEXUS_PRIVATE in Vercel.",
+          );
+        if (active) {
+          set(data);
+          report("");
+        }
+      } catch (e) {
         if (active) {
           set(undefined);
-          report("Connect to verify this device and reload.");
+          report(e instanceof Error ? e.message : "Could not reach Nexus.");
         }
       }
     }
@@ -93,7 +108,7 @@ export function Access({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("pageshow", resume);
     };
-  }, []);
+  }, [attempt]);
   const expires = state?.devices?.find((d) => d.current)?.expires;
   useEffect(() => {
     if (!expires) return;
@@ -152,7 +167,15 @@ export function Access({ children }: { children: ReactNode }) {
             </button>
           </>
         ) : error ? (
-          <button onClick={() => location.reload()}>Reload</button>
+          <button
+            className="primary"
+            onClick={() => {
+              report("");
+              retry((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
         ) : (
           <p>Checking device…</p>
         )}
