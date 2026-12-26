@@ -1,0 +1,68 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: "/usr/bin/chromium",
+  args: ["--no-sandbox"],
+});
+try {
+  const p = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    serviceWorkers: "block",
+  });
+  p.setDefaultTimeout(4000);
+  const calls = [];
+  await p.route("**/api/aster", (r) => {
+    const body = r.request().postDataJSON();
+    calls.push(body);
+    return r.fulfill({
+      json: {
+        tokens: 42,
+        output: JSON.stringify(
+          body.mode === "receipt"
+            ? {
+                title: "Grocer",
+                amount: "12.34",
+                category: "Food",
+                currency: "USD",
+              }
+            : { answer: "Example", changes: [] },
+        ),
+      },
+    });
+  });
+  await p.goto(process.env.SMOKE_URL || "http://127.0.0.1:4334");
+  const click = (s) => p.getByText(s, { exact: true }).first().click();
+  await p.locator(".askOS button").first().click();
+  await p.locator(".unified summary").first().click();
+  await p.locator(".shareOptions").getByText("Finance").click();
+  await p.getByLabel("Remember access on this device").check();
+  for (const [i, q] of ["How much?", "And last month?"].entries()) {
+    await p.getByLabel("Spoken command").fill(q);
+    await click("Send to Aster");
+    await p.getByText("Conversation · " + (i + 1) + " recent turns").waitFor();
+  }
+  assert.equal(calls[1].context.history.length, 1);
+  await p.reload();
+  await p.locator(".askOS button").first().click();
+  await p.getByText("Share records · Finance").waitFor();
+  await p.reload();
+  await p.locator(".spendingOS").click();
+  await p.getByText("Month-end forecast").waitFor();
+  await click("Scan receipt");
+  await p.getByLabel("Receipt photo").setInputFiles("public/aster-192.png");
+  const amount = p.getByLabel("Amount", { exact: true });
+  await amount.waitFor();
+  assert.equal(await amount.inputValue(), "12.34");
+  assert.ok(calls[2].photo.startsWith("/9j"));
+  p.on("dialog", (d) => d.accept());
+  await click("Save Expense");
+  await p.getByLabel("Menu", { exact: true }).click();
+  await p.locator("aside").getByText("Settings", { exact: true }).click();
+  await p.getByText(/126 reported tokens/).waitFor();
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  console.log("Assistant follow-up, access, receipt review and usage passed");
+} finally {
+  await browser.close();
+}

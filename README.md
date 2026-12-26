@@ -79,3 +79,15 @@ Select the microphone in the top bar and tap Dictate, or use keyboard dictation 
 Open Voice command and choose Enable Gemma on each device. WebLLM loads Gemma 3 1B (4-bit) from Hugging Face and its compiled runtime from GitHub. Allow about 1 GB for downloads and additional working memory. A secure browser with WebGPU and shader-f16 support is required. WebGPU or the model host can be unavailable in embedded browsers. The browser may evict cached files. Turning Gemma off stops interpretation and retains the browser cache.
 
 Dictate runs interpretation automatically when enabled. For keyboard dictation, select Interpret with Gemma. Gemma receives the transcript, current page and available record types in browser memory. The application matches proposed commands to records locally. Check each proposal before saving. Ambiguous matches require individual review. Model output can omit actions, misunderstand dates or misinterpret numbers. The model has no direct write access. This voice feature is separate from provider-backed assistant chat.
+
+## Push notifications
+
+Closed-app alerts are optional. They require a scheduler and a Redis queue in addition to the Vercel deployment. Check current provider quotas and pricing before enabling them.
+
+1. Run `npx web-push generate-vapid-keys` locally. In Vercel Production environment variables set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (such as `mailto:you@example.com`).
+2. Create an Upstash Redis database and copy its REST credentials into `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+3. Generate two different random secrets of at least 32 characters with a password manager. Set `CRON_SECRET` and `PUSH_SETUP_CODE`. Redeploy Production. Never put secrets in URLs, chat, source control or VITE_ variables.
+4. Configure a trusted scheduler supporting custom headers (such as cron-job.org) to GET `https://personal-dashboard-bob.vercel.app/api/push` every minute with the Authorization header set to `Bearer YOUR_CRON_SECRET`, replacing the placeholder. Vercel Hobby cron alone cannot run every minute.
+5. On iOS 16.4 or newer, add Aster to the Home Screen from Safari, launch it from there, and choose Settings → Push notifications → Enable & test. Allow alerts and enter the setup code. After a minute send another test to check scheduler status.
+
+Aster uploads delivery times and the device push subscription, without task titles or financial amounts. Reopen online after offline edits and at least monthly to renew the 31-day schedule. Simultaneous alerts are grouped. Delivery depends on network, scheduler and device settings. Keep critical reminders in a separate reliable calendar.

@@ -1,3 +1,4 @@
+import { aiFetch } from "./usage";
 import { useState, useEffect, useRef } from "react";
 import { GeminiVoice } from "./GeminiVoice";
 import { owner, proposals, snapshot } from "./assistantData";
@@ -29,8 +30,16 @@ export function Assistant({
   go: (s: string) => void;
   pages: string[];
 }) {
+  const [remember, persist] = useState(!!localStorage.asterSharing);
+  const [history, updateHistory] = useState<
+    { question: string; answer: string }[]
+  >([]);
   const [text, type] = useState(initial),
-    [shared, allow] = useState<string[]>([]),
+    [shared, allow] = useState<string[]>(() =>
+      (localStorage.asterSharing || "")
+        .split("|")
+        .filter((g: string) => kinds.some((k) => owner(k) === g)),
+    ),
     [busy, wait] = useState(false),
     [message, report] = useState(""),
     [result, show] = useState<ReturnType<typeof proposals>>(),
@@ -43,6 +52,10 @@ export function Assistant({
     [],
   );
   const groups = [...new Set(kinds.map(owner))];
+  useEffect(() => {
+    if (remember) localStorage.asterSharing = shared.join("|");
+    else delete localStorage.asterSharing;
+  }, [remember, shared]);
   const snap = snapshot(records, kinds, shared, today, currency, text);
   const local = plan(text, records, kinds, pages);
   function reset() {
@@ -68,13 +81,13 @@ export function Assistant({
     );
     try {
       const request = (pass = "") =>
-        fetch("/api/aster", {
+        aiFetch("/api/aster", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             mode: "assistant",
             text: input,
-            context,
+            context: { ...context, history },
             pass,
           }),
           signal: AbortSignal.timeout(30000),
@@ -94,7 +107,22 @@ export function Assistant({
       }
       model(data.modelVersion || "Gemma 4 31B");
       try {
-        show(proposals(data.output, refs, Object.keys(context.fields), today));
+        const parsed = proposals(
+          data.output,
+          refs,
+          Object.keys(context.fields),
+          today,
+        );
+        show(parsed);
+        updateHistory((h) =>
+          [
+            ...h,
+            {
+              question: input.slice(0, 400),
+              answer: parsed.answer.slice(0, 600),
+            },
+          ].slice(-3),
+        );
       } catch {
         report(
           "I couldn’t verify that response. Try a simpler request. Nothing was saved.",
@@ -114,11 +142,19 @@ export function Assistant({
           Share records · {shared.length ? shared.join(", ") : "Off"}
         </summary>
         <p>
-          Choose what Google can read until you close this window. Calendar
-          excludes tasks and bills. Attachments stay private. Up to 60 relevant
-          records are included, with 400 characters per field. Finance also
-          shares expense totals for this month and last month.
+          Choose what Google can read. Changes clear conversation context.
+          Calendar excludes tasks and bills. Attachments stay private. Up to 60
+          relevant records are included, with 400 characters per field. Finance
+          also shares expense totals for this month and last month.
         </p>
+        <label className="line">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => persist(e.target.checked)}
+          />
+          Remember access on this device
+        </label>
         <div className="shareOptions">
           {groups.map((g) => (
             <button
@@ -126,6 +162,7 @@ export function Assistant({
               aria-pressed={shared.includes(g)}
               onClick={() => {
                 reset();
+                updateHistory([]);
                 allow(
                   shared.includes(g)
                     ? shared.filter((x) => x !== g)
@@ -139,9 +176,30 @@ export function Assistant({
         </div>
         <details>
           <summary>Preview shared data ({snap.refs.length} records)</summary>
-          <pre>{JSON.stringify(snap.context, null, 2)}</pre>
+          <pre>{JSON.stringify({ ...snap.context, history }, null, 2)}</pre>
         </details>
       </details>
+      {!!history.length && (
+        <details>
+          <summary>Conversation · {history.length} recent turns</summary>
+          {history.map((turn, i) => (
+            <p key={i}>
+              <b>{turn.question}</b>
+              <br />
+              {turn.answer}
+            </p>
+          ))}
+          <button
+            onClick={() => {
+              updateHistory([]);
+              type("");
+              reset();
+            }}
+          >
+            Forget conversation
+          </button>
+        </details>
+      )}
       <textarea
         aria-label="Spoken command"
         placeholder="Ask a question or describe what to change…"
@@ -173,8 +231,9 @@ export function Assistant({
       </div>
       <GeminiVoice auto={mic} append={(s) => void send(s)} />
       <small>
-        Voice sends audio, transcript and selected context to Google. Text sends
-        your request and selected context. Changes require review.
+        Voice sends audio, transcript and selected context to Google. Follow-ups
+        include the last three turns until you close this window. Changes
+        require review.
       </small>
       <div role="status">
         {message || result?.answer}

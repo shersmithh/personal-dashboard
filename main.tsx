@@ -1,3 +1,5 @@
+import { Briefing, Outlook, Receipt, Status } from "./Insights";
+import { Push, usePush } from "./Push";
 import { Assistant } from "./Assistant";
 import { owner } from "./assistantData";
 import { CloudGemma } from "./CloudGemma";
@@ -211,6 +213,11 @@ function App() {
   const p = navigationPrefs(data?.prefs || {}),
     records = data?.records || [],
     today = day(0, now);
+  usePush(
+    records,
+    today,
+    !!data && import.meta.env.VITE_DEVICE_ONLY === "true",
+  );
   const cats = {
     ...modules,
     ...Object.fromEntries(list(p.custom).map((x) => [x, [x]])),
@@ -1226,12 +1233,23 @@ function App() {
         </div>
         {page === "Productivity" && view === "List" && weekSummary()}
         {page === "Finance" && (
-          <FinanceLab
-            records={records}
-            edit={edit}
-            create={create}
-            money={money}
-          />
+          <>
+            {import.meta.env.VITE_DEVICE_ONLY === "true" && (
+              <Receipt edit={edit} currency={p.currency || "USD"} />
+            )}
+            <Outlook
+              records={records}
+              today={today}
+              money={money}
+              edit={edit}
+            />
+            <FinanceLab
+              records={records}
+              edit={edit}
+              create={create}
+              money={money}
+            />
+          </>
         )}
         {page === "Finance" && (
           <div className="columns">
@@ -1350,6 +1368,12 @@ function App() {
   function settings() {
     return (
       <div className="columns">
+        {import.meta.env.VITE_DEVICE_ONLY === "true" && (
+          <>
+            <Status />
+            <Push records={records} today={today} />
+          </>
+        )}
         <article>
           <h3>Profile & appearance</h3>
           <label>
@@ -1425,7 +1449,13 @@ function App() {
               )}
             </>
           )}
-          <button onClick={() => download("aster.json", JSON.stringify(data))}>
+          <button
+            onClick={() => {
+              download("aster.json", JSON.stringify(data));
+              localStorage.asterExport = new Date().toLocaleString();
+              toast("Backup export requested");
+            }}
+          >
             <Download />
             Backup workspace
           </button>
@@ -2720,22 +2750,19 @@ function App() {
         <div className="content">
           {page === "Overview" ? (
             <>
+              <Briefing
+                records={records}
+                today={today}
+                money={money}
+                edit={edit}
+                tasks={tasks.filter((t) => !done(t))}
+                schedule={schedule}
+              />
               {personalHome()}
               {!phone && (
                 <>
                   <header className="section">
                     <h2>My overview</h2>
-                    <button
-                      onClick={() => {
-                        open("Ask Aster");
-                        if (import.meta.env.VITE_DEVICE_ONLY === "true")
-                          speak("Prepare my daily briefing");
-                        if (ready) ask("Prepare my daily briefing");
-                      }}
-                    >
-                      <Sparkles />
-                      Daily briefing
-                    </button>
                     <button onClick={() => open("Customize")}>
                       <SlidersHorizontal />
                       Customize
@@ -2862,7 +2889,11 @@ function App() {
               .map((x) => arrange(x, layout, "layout"))
           ) : modal === "Notifications" ? (
             <>
-              {!alerts.length && <p>No new alerts</p>}
+              {import.meta.env.VITE_DEVICE_ONLY === "true" ? (
+                <Push records={records} today={today} />
+              ) : (
+                !alerts.length && <p>No new alerts</p>
+              )}
               {alerts.map((a) => (
                 <p key={a.key}>{a.body}</p>
               ))}

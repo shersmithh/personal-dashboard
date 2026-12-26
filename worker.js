@@ -44,3 +44,24 @@ self.addEventListener("fetch", (event) => {
       fetch(event.request))(),
   );
 });
+self.addEventListener("push", (event) =>
+  event.waitUntil(
+    self.registration.showNotification("Aster", {
+      body:
+        event.data?.text() === "Test notification"
+          ? "Notifications are working."
+          : "You have a reminder. Open Aster to review your day.",
+      icon: "/aster-192.png",
+    }),
+  ),
+);
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window" })
+      .then((windows) =>
+        windows.length ? windows[0].focus() : self.clients.openWindow("/"),
+      ),
+  );
+});

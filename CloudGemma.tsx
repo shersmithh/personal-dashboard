@@ -1,3 +1,4 @@
+import { aiFetch } from "./usage";
 import { useState, useRef, useEffect } from "react";
 import { parseCommands } from "./gemma";
 let sessionPassword = "";
@@ -30,7 +31,7 @@ export function CloudGemma({
     setReply("");
     review?.([]);
     try {
-      const res = await fetch("/api/aster", {
+      const res = await aiFetch("/api/aster", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, pass, mode: review ? "commands" : "ask" }),

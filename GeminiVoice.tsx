@@ -1,3 +1,4 @@
+import { aiFetch } from "./usage";
 import { useRef, useState, useEffect } from "react";
 import { Mic } from "lucide-react";
 
@@ -109,7 +110,7 @@ export function GeminiVoice({
           );
           if (signal.aborted) return;
           const send = (pass = "") =>
-            fetch("/api/aster", {
+            aiFetch("/api/aster", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ mode: "transcribe", audio, pass }),

@@ -42,7 +42,11 @@ try {
   await click("Save Task");
   await page.locator("dialog").waitFor({ state: "detached" });
   await page.reload();
-  await page.getByText("Read review").first().waitFor();
+  await page
+    .locator(".prioritiesOS")
+    .getByText("Read review")
+    .first()
+    .waitFor();
   await page.getByLabel("Toggle Read review").click();
   await page.locator(".prioritiesOS").getByText("0 left").waitFor();
   await page.getByLabel("Toggle Read review").click();
