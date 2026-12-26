@@ -17,6 +17,11 @@ try {
   await page.goto(process.env.SMOKE_URL || "http://127.0.0.1:3000");
   const click = (text) => page.getByText(text, { exact: true }).first().click();
   await page.getByText("My overview").waitFor();
+  assert.equal(await page.locator(".activityOS").count(), 0);
+  assert.equal(
+    await page.locator("aside").getByText("Health & Fitness").count(),
+    0,
+  );
   await page.waitForTimeout(500);
   await page.screenshot({ path: "/tmp/full.png" });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -68,7 +73,6 @@ try {
     "Finance",
     "Productivity",
     "Calendar",
-    "Health & Fitness",
     "Second Brain",
     "Analytics",
     "Automations",

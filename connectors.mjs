@@ -70,26 +70,6 @@ export const connectors = {
         );
     },
   },
-  Fitbit: {
-    keys: ["FITBIT_TOKEN"],
-    permission: "Activity read · today’s steps",
-    async pull() {
-      const data = await request(
-        "https://api.fitbit.com/1/user/-/activities/date/today.json",
-        env.FITBIT_TOKEN,
-      );
-      const date = new Date().toLocaleDateString("sv-SE");
-      return [
-        {
-          id: date,
-          kind: "Steps",
-          date,
-          title: "Fitbit steps",
-          amount: String(data.summary.steps),
-        },
-      ];
-    },
-  },
   Plaid: {
     keys: ["PLAID_CLIENT_ID", "PLAID_SECRET", "PLAID_ACCESS_TOKEN"],
     permission: "Accounts read · current balances as opening balances",

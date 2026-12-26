@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Wallet,
   CalendarDays,
-  HeartPulse,
   ListChecks,
   ChevronRight,
 } from "lucide-react";
@@ -45,12 +44,6 @@ export default function MobilePreview({ mode }: { mode: string }) {
       icon: Wallet,
       value: "$42.50",
       rows: ["Coffee · $5.50", "Lunch · $15", "Transit · $22"],
-    },
-    {
-      name: "Health",
-      icon: HeartPulse,
-      value: "6,420 steps",
-      rows: ["Morning walk · 32 min", "Sleep · 7 h 45 min"],
     },
   ];
   const list = tasks.map((t, i) => (

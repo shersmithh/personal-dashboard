@@ -65,18 +65,6 @@ export const modules: Record<string, string[]> = {
     "Travel",
     "Milestone",
   ],
-  "Health & Fitness": [
-    "Workout",
-    "Weight",
-    "Sleep",
-    "Water",
-    "Nutrition",
-    "Calories",
-    "Steps",
-    "Mood",
-    "Energy",
-    "Health goal",
-  ],
   "Goals & Habits": [
     "Goal",
     "Habit",
@@ -95,7 +83,6 @@ export const widgets = [
   "Finances",
   "Habits",
   "Goals",
-  "Health",
   "Recent notes",
   "Reminders",
   "This week",
@@ -275,9 +262,6 @@ export function seed(): State {
       { amount: "10.99", category: "Entertainment" },
       offset,
     );
-  add("Sleep", "Nightly rest", { amount: "7.5" });
-  add("Water", "Daily intake", { amount: "1.8" });
-  add("Steps", "Walks", { amount: "8120" });
   add("Note", "Lisbon itinerary", {
     body: "Explore Alfama on foot. Take the train to Sintra on Friday.",
   });

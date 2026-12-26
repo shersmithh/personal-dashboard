@@ -18,7 +18,11 @@ try {
   let changes = [
     { kind: "Expense", ref: null, values: { title: "Lunch", amount: "25" } },
     { kind: "Task", ref: null, values: { title: "Call Sam" } },
-    { kind: "Steps", ref: null, values: { title: "Walk", amount: "8000" } },
+    {
+      kind: "Event",
+      ref: null,
+      values: { title: "Team meeting", time: "14:00" },
+    },
   ];
   await p.route("**/api/aster", (r) => {
     const body = r.request().postDataJSON();
@@ -27,7 +31,7 @@ try {
       json: {
         output:
           body.mode === "transcribe"
-            ? "Add lunch and walk and call Sam"
+            ? "Add lunch and team meeting and call Sam"
             : JSON.stringify({ answer: "Review suggestions", changes }),
       },
     });

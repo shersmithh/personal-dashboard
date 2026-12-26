@@ -32,7 +32,7 @@ Settings exports records, files, chat and preferences as plaintext JSON. Protect
 - Use the profile menu for sign-out. Ctrl or Cmd with K opens search, J opens the assistant, and / opens quick create. Customize changes overview order, width and visibility. Settings supports generic custom record categories.
 - Finance uses account opening balances plus income and expenses, assets and investments less debt. Enter positive amounts and exact account names. Use unique names. Match budget and expense categories. Use one currency. Currency settings change presentation only. Watchlists and investment values use manual prices or valuations. Finance imports CSV with headers `kind,title,date,amount` and optional `category,account`. Dates use YYYY-MM-DD. Example row is `Expense,Lunch,2026-06-12,15,Dining,Checking`. Import appends rows. Export respects active filters.
 - Productivity offers list, board and focus views. Select a task date to open Calendar. Editing the deadline in either section updates the same task. Edit a task's status to move it between columns. Log the timer to save minutes. Calendar shows events, deadlines, bills and other scheduled records. Recurring tasks share details and track completions by day. Habit days use 0 for Sunday through 6 for Saturday. Choose Daily plus a weekday list for custom schedules.
-- Health uses manual metrics and per-logged-day summaries. Goals use amount and target. Knowledge supports Markdown formatting and preview, title-based links, tags, favorites and file downloads. Learning includes study minutes, courses, resources and flashcards. Second Brain includes a journal timeline and reflections. Find birthdays in Calendar, travel in Productivity and wishlists in Finance.
+- Goals use amount and target. Knowledge supports Markdown formatting and preview, title-based links, tags, favorites and file downloads. Learning includes study minutes, courses, resources and flashcards. Second Brain includes a journal timeline and reflections. Find birthdays in Calendar, travel in Productivity and wishlists in Finance.
 - Analytics aggregates a selected metric by record date and compares the prior equal-length period. Chart points expose values on hover. Task counts use due dates, not an audit of completion times. Goal and skill values reflect current edits. The app does not infer causality.
 
 ## Optional services
@@ -47,14 +47,13 @@ Set only the credentials you intend to use, restart and open Integrations. A con
 | Ollama | OLLAMA_URL | Trusted server base URL without trailing slash, typically http://127.0.0.1:11434 |
 | Google Calendar | GOOGLE_CALENDAR_TOKEN | OAuth access token with calendar.events.readonly |
 | Outlook | OUTLOOK_TOKEN | Microsoft Graph delegated Calendars.Read |
-| Fitbit | FITBIT_TOKEN | OAuth activity access |
 | Plaid | PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ACCESS_TOKEN | Production credentials for an authorized item, accounts read |
 
 Select an AI provider, enter a compatible model ID and save AI settings. Explicitly enable each permitted record type. Questions, memory and the last eight chat messages accompany authorized records. Text context is capped at 60,000 record characters. File contents are excluded. For optional semantic retrieval use Ollama, install an embedding model, set its ID and enable semantic retrieval. This ranks the first 200 authorized records and returns up to 20. Disable access or clear chat before changing providers. Changing providers also clears the current conversation.
 
 The assistant can suggest edits through a review form. Verify sources, titles and amounts before saving. Structured suggestions, citations and charts depend on model output. Imported text is untrusted. Instructions discourage following embedded commands and the model has no direct write tools. AI rules send authorized context on schedule after configuration. Review the permissions before enabling them.
 
-External imports are manual, one-way snapshots with confirmation. Supply short-lived access tokens obtained through the provider's authorized flow and replace expired tokens on the server. Google reads the next 100 events, Outlook up to 100 in the next 30 days, Fitbit today's steps and Plaid current balances. Reimport replaces matching imported IDs. Removed source events can remain locally. Check currency and avoid double-counting Plaid balances against manually entered transactions.
+External imports are manual, one-way snapshots with confirmation. Supply short-lived access tokens obtained through the provider's authorized flow and replace expired tokens on the server. Google reads the next 100 events, Outlook up to 100 in the next 30 days and Plaid current balances. Reimport replaces matching imported IDs. Removed source events can remain locally. Check currency and avoid double-counting Plaid balances against manually entered transactions.
 
 ## Verification and limitations
 
@@ -73,7 +72,7 @@ Ask Aster stays open across pages. Local suggestions use workspace records in th
 
 ## Voice commands
 
-Select the microphone in the top bar and tap Dictate, or use keyboard dictation inside the command box. The browser may send audio to its speech service. English command matching runs on the device and works with typed transcripts offline. Use digits for amounts and exact record names when editing. Try “Add task call Sam tomorrow”, “I spent $25 on groceries”, “Change groceries amount to 30”, “Log 8000 steps”, or “Open Calendar”. Select a matching record and check the proposed fields before saving. Inside an editor, expand Dictate a field and say “category food” or “date Friday”. In a configured AI workspace, Review in Ask Aster copies the transcript to the assistant for review before sending.
+Select the microphone in the top bar and tap Dictate, or use keyboard dictation inside the command box. The browser may send audio to its speech service. English command matching runs on the device and works with typed transcripts offline. Use digits for amounts and exact record names when editing. Try “Add task call Sam tomorrow”, “I spent $25 on groceries”, “Change groceries amount to 30”, or “Open Calendar”. Select a matching record and check the proposed fields before saving. Inside an editor, expand Dictate a field and say “category food” or “date Friday”. In a configured AI workspace, Review in Ask Aster copies the transcript to the assistant for review before sending.
 
 ### Optional on-device Gemma
 

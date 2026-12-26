@@ -10,8 +10,6 @@ const normalize = (s: string) =>
 const capitalize = (s: string) => s[0]?.toUpperCase() + s.slice(1);
 const aliases: Row = {
   tasks: "Productivity",
-  health: "Health & Fitness",
-  fitness: "Health & Fitness",
   notes: "Second Brain",
   home: "Overview",
   schedule: "Calendar",

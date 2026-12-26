@@ -18,7 +18,6 @@ import {
   Wallet,
   SquareCheckBig,
   CalendarDays,
-  HeartPulse,
   Target,
   BookOpen,
   ChartNoAxesCombined,
@@ -75,7 +74,6 @@ const icons: Record<string, typeof Asterisk> = {
   Finance: Wallet,
   Productivity: SquareCheckBig,
   Calendar: CalendarDays,
-  "Health & Fitness": HeartPulse,
   "Goals & Habits": Target,
   "Second Brain": BookOpen,
   Analytics: ChartNoAxesCombined,
@@ -222,7 +220,8 @@ function App() {
   const kinds = [...new Set(Object.values(cats).flat())];
   const goalsHidden = list(p.hidden).includes("Goals & Habits");
   const visibleKind = (kind: string) =>
-    !goalsHidden || !modules["Goals & Habits"].includes(kind);
+    kinds.includes(kind) &&
+    (!goalsHidden || !modules["Goals & Habits"].includes(kind));
   const activeKinds = kinds.filter(visibleKind);
   const rows = (k: string) => records.filter((r) => r.kind === k);
   const go = (x: string) => {
@@ -668,7 +667,6 @@ function App() {
         "Finance",
         "Goals & Habits",
         "Goals & Habits",
-        "Health & Fitness",
         "Second Brain",
         "Productivity",
         "Analytics",
@@ -680,7 +678,6 @@ function App() {
         Wallet,
         Flame,
         Target,
-        HeartPulse,
         BookOpen,
         Bell,
         ChartNoAxesCombined,
@@ -693,7 +690,6 @@ function App() {
       records.filter((r) => modules.Finance.includes(r.kind)),
       habits,
       rows("Goal"),
-      records.filter((r) => modules["Health & Fitness"].includes(r.kind)),
       rows("Note"),
       rows("Reminder").filter((r) => !done(r)),
       records,
@@ -712,7 +708,6 @@ function App() {
                 "Finances",
                 "Habits",
                 "Active goals",
-                "Health",
                 "Recent notes",
                 "Reminders",
                 "This week",
@@ -731,9 +726,9 @@ function App() {
             <ArrowUpRight />
           </button>
         </header>
-        {!group.length && i >= 8 ? (
+        {!group.length && i >= 7 ? (
           <p className="muted">
-            {i === 8
+            {i === 7
               ? "Weekly progress appears as you complete tasks."
               : "Your latest changes will appear here."}
           </p>
@@ -748,7 +743,6 @@ function App() {
                   "Account",
                   "Habit",
                   "Goal",
-                  "Sleep",
                   "Note",
                   "Reminder",
                   "Task",
@@ -766,7 +760,6 @@ function App() {
                 "account",
                 "habit",
                 "goal",
-                "entry",
                 "note",
                 "reminder",
                 "task",
@@ -794,7 +787,7 @@ function App() {
           finance()
         ) : i === 3 ? (
           grid(week)
-        ) : i === 8 ? (
+        ) : i === 7 ? (
           <>
             <p>Tasks completed this week</p>
             <Chart
@@ -1253,29 +1246,6 @@ function App() {
             {view === "Timeline" ? "Recent entries" : "Journal timeline"}
           </button>
         )}
-        {page === "Health & Fitness" && (
-          <article>
-            <h3>Last seven days</h3>
-            {Object.keys(units).map((k) => {
-              const a = rows(k).filter((r) => week.includes(r.date));
-              return a.length ? (
-                <p key={k}>
-                  {k} ·{" "}
-                  {(total(a) / new Set(a.map((r) => r.date)).size).toFixed(1)}{" "}
-                  {units[k]} per logged day
-                </p>
-              ) : null;
-            })}
-            <button
-              onClick={() => {
-                J(kind === "All" ? "Sleep" : kind);
-                go("Analytics");
-              }}
-            >
-              View trends <ArrowUpRight />
-            </button>
-          </article>
-        )}
         {page === "Automations" && (
           <article>
             <h3>Run history</h3>
@@ -1384,7 +1354,8 @@ function App() {
                 !order.includes(x) &&
                 !(x in icons) &&
                 !(x in fields) &&
-                !kinds.includes(x)
+                !kinds.includes(x) &&
+                !(x in units)
               )
                 pref("custom", toggle(p.custom, x));
               else if (x)
@@ -1868,7 +1839,7 @@ function App() {
           "Add a task call Sam tomorrow",
           "I spent $25 on groceries",
           "Add event lunch Friday at 1 PM",
-          "Log 8000 steps",
+          "Add note trip ideas",
           "Add note book a trip",
           "Change groceries amount to 30",
           "Move lunch to Monday",
@@ -2456,31 +2427,6 @@ function App() {
           !(r.kind === "Task" && done(r)),
       )
       .slice(0, 1);
-    const stats = [
-      {
-        label: "Steps",
-        value: sumToday("Steps"),
-        goal: 10000,
-        unit: "",
-        color: "#448aff",
-      },
-      {
-        label: "Exercise",
-        value: rows("Workout")
-          .filter((r) => r.date === today)
-          .reduce((n, r) => n + (Number(r.duration) || 0), 0),
-        goal: 45,
-        unit: " min",
-        color: "#36dfcf",
-      },
-      {
-        label: "Sleep",
-        value: sumToday("Sleep"),
-        goal: 8,
-        unit: " h",
-        color: "#ba8bff",
-      },
-    ];
     const expenses = rows("Expense");
     const amounts = week.map((d) =>
       total(expenses.filter((r) => r.date === d)),
@@ -2488,62 +2434,6 @@ function App() {
     const peak = Math.max(1, ...amounts);
     return (
       <div className="osGrid">
-        {visible("Health & Fitness") && (
-          <button
-            className="osCard activityOS"
-            onClick={() => go("Health & Fitness")}
-          >
-            <strong>
-              <HeartPulse />
-              Activity<small>Today</small>
-            </strong>
-            <div className="osMetrics">
-              <svg viewBox="0 0 210 210" aria-hidden="true">
-                {stats.map(({ value, goal, color }, i) => (
-                  <g
-                    key={color}
-                    fill="none"
-                    stroke={color}
-                    strokeWidth="16"
-                    transform="rotate(-90 105 105)"
-                  >
-                    <circle cx="105" cy="105" r={94 - i * 21} opacity=".15" />
-                    {value > 0 && (
-                      <circle
-                        cx="105"
-                        cy="105"
-                        r={94 - i * 21}
-                        pathLength="100"
-                        strokeLinecap="round"
-                        strokeDasharray={
-                          Math.min(100, (value / goal) * 100) + " 100"
-                        }
-                      />
-                    )}
-                  </g>
-                ))}
-                <path
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  fill="none"
-                  d="M82 105h11l8-20 10 40 6-20h11"
-                />
-              </svg>
-              <div>
-                {stats.map((m) => (
-                  <div key={m.label}>
-                    <small style={{ color: m.color }}>● {m.label}</small>
-                    <div>
-                      <b>{m.value.toLocaleString()}</b> /{" "}
-                      {m.goal.toLocaleString()}
-                      {m.unit}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </button>
-        )}
         {visible("Finance") && (
           <button className="osCard spendingOS" onClick={() => go("Finance")}>
             <strong>

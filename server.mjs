@@ -167,12 +167,27 @@ app.delete("/api/alerts", (_, res) => {
   db.exec("DELETE FROM alerts");
   res.sendStatus(200);
 });
+// Retain legacy records in backups, but ignore stale AI permissions.
+const retiredKinds = new Set([
+  "Workout",
+  "Weight",
+  "Sleep",
+  "Water",
+  "Nutrition",
+  "Calories",
+  "Steps",
+  "Mood",
+  "Energy",
+  "Health goal",
+]);
 async function generate(prefs, records, question, history, write) {
   const { provider: p, model } = prefs;
   if (!providers.includes(p) || !model)
     throw Error("Configure provider and model");
   let allowed = records
-    .filter((r) => prefs["allow" + r.kind] === "yes")
+    .filter(
+      (r) => !retiredKinds.has(r.kind) && prefs["allow" + r.kind] === "yes",
+    )
     .map((record) => {
       const r = { ...record };
       delete r.file;
