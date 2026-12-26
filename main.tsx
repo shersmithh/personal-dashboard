@@ -127,7 +127,9 @@ function App() {
     [message, M] = useState(""),
     [providers, P] = useState<string[]>([]),
     [alerts, L] = useState<Row[]>([]);
-  const [page, G] = useState("Overview"),
+  const [page, G] = useState(
+      location.pathname === "/receipt.html" ? "Finance" : "Overview",
+    ),
     [modal, B] = useState(""),
     [row, R] = useState<Row>({}),
     [query, Q] = useState(""),
@@ -154,6 +156,18 @@ function App() {
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => M(""), 3800);
   };
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => {
+    const sw = navigator.serviceWorker;
+    if (!sw) return;
+    let controlled = !!sw.controller;
+    const changed = () => {
+      if (controlled) setUpdateReady(true);
+      controlled = true;
+    };
+    sw.addEventListener("controllerchange", changed);
+    return () => sw.removeEventListener("controllerchange", changed);
+  }, []);
   const [cacheStatus, cacheSet] = useState("Preparing offline access…");
   useEffect(() => {
     enableOffline()
@@ -1158,6 +1172,9 @@ function App() {
     }
     return (
       <>
+        {page === "Finance" && import.meta.env.VITE_DEVICE_ONLY === "true" && (
+          <Receipt edit={edit} currency={p.currency || "USD"} />
+        )}
         <div className="tools recordTools">
           {search}
           {options(kind, ["All", ...types], K)}
@@ -1234,9 +1251,6 @@ function App() {
         {page === "Productivity" && view === "List" && weekSummary()}
         {page === "Finance" && (
           <>
-            {import.meta.env.VITE_DEVICE_ONLY === "true" && (
-              <Receipt edit={edit} currency={p.currency || "USD"} />
-            )}
             <Outlook
               records={records}
               today={today}
@@ -2748,6 +2762,12 @@ function App() {
           </button>
         </div>
         <div className="content">
+          {updateReady && (
+            <p role="status">
+              Aster update ready. Save any edits first.{" "}
+              <button onClick={() => location.reload()}>Load update</button>
+            </p>
+          )}
           {page === "Overview" ? (
             <>
               <Briefing

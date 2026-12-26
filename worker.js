@@ -38,6 +38,22 @@ self.addEventListener("fetch", (event) => {
     return;
   const path = url.pathname === "/" ? "/index.html" : url.pathname;
   if (!assets.includes(path)) return;
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(event.request, { cache: "no-store" });
+          if (response.ok) return response;
+        } catch {
+          /* fall back to the installed shell */
+        }
+        return (
+          (await (await caches.open(version)).match(path)) || Response.error()
+        );
+      })(),
+    );
+    return;
+  }
   event.respondWith(
     (async () =>
       (await (await caches.open(version)).match(path)) ||

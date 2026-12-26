@@ -32,6 +32,10 @@ try {
   });
   await p.goto(process.env.SMOKE_URL || "http://127.0.0.1:4334");
   const click = (s) => p.getByText(s, { exact: true }).first().click();
+  await p
+    .getByText(/Daily briefing/)
+    .first()
+    .waitFor();
   await p.locator(".askOS button").first().click();
   await p.locator(".unified summary").first().click();
   await p.locator(".shareOptions").getByText("Finance").click();
@@ -62,6 +66,9 @@ try {
   assert.ok(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
+  await p.getByText("Push notifications", { exact: true }).first().waitFor();
+  await p.goto(new URL("/receipt.html", p.url()).href);
+  await p.getByLabel("Receipt photo").waitFor();
   console.log("Assistant follow-up, access, receipt review and usage passed");
 } finally {
   await browser.close();

@@ -5,7 +5,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
-for (const page of ["previews", "tiles", "agenda"])
+for (const page of ["previews", "tiles", "agenda", "receipt"])
   copyFileSync("dist/index.html", "dist/" + page + ".html");
 const files = readdirSync("dist", { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name !== "sw.js")

@@ -256,7 +256,7 @@ export function Receipt({
     }
   }
   return (
-    <details className="brief">
+    <details className="brief" open={location.pathname === "/receipt.html"}>
       <summary>Scan receipt</summary>
       <p>
         Send a receipt photo to Google through Vercel. Review the expense before
