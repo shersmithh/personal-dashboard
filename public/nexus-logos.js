@@ -1,4 +1,4 @@
-const concepts = [
+const originalConcepts = [
   {
     name: "Interlock",
     note: "Two connected bands",
@@ -263,6 +263,92 @@ const concepts = [
   },
 ];
 
+const letterConcepts = [
+  {
+    name: "Bridge",
+    note: "A wide N with a single curved join",
+    draw({ line }) {
+      line("M20 76V27c0-5 6-7 9-3l42 52c3 4 9 2 9-3V24", 12);
+    },
+  },
+  {
+    name: "Slant",
+    note: "An angled N with square ends",
+    draw({ fill }) {
+      fill("M9 81l14-62h17l22 40 9-40h20L77 81H60L38 41l-9 40Z");
+    },
+  },
+  {
+    name: "Serif",
+    note: "A classic N with wide feet",
+    draw({ fill }) {
+      fill(
+        "M12 20h26l31 42V28l-11-3v-5h29v5l-10 3v53h-8L32 31v42l10 3v5H12v-5l12-3V28l-12-3Z",
+      );
+    },
+  },
+  {
+    name: "Bow",
+    note: "A flowing stroke with rounded ends",
+    draw({ line }) {
+      line("M23 77V41c0-18 16-21 25-6l5 32c7 15 24 12 24-5V23", 11);
+    },
+  },
+  {
+    name: "Step",
+    note: "A pixel-shaped diagonal",
+    draw({ fill }) {
+      fill("M14 82V18h16v16h14v14h13v14h13V18h16v64H70V70H55V56H42V44H30v38Z");
+    },
+  },
+  {
+    name: "Skyline",
+    note: "A split diagonal with space at both ends",
+    draw({ line }) {
+      line("M18 76V24l12 13 M41 47l18 19 M70 76l12 8V24", 10);
+    },
+  },
+  {
+    name: "Inline",
+    note: "Parallel strokes trace the diagonal",
+    draw({ line }) {
+      line("M17 79V20l48 56V20 M28 79V49l27 30", 5);
+      line("M76 20V82 M87 20V82", 5);
+    },
+  },
+  {
+    name: "Cutout",
+    note: "An N cut out of a solid tile",
+    draw({ ctx, fill }) {
+      fill("M20 13h60q7 0 7 7v60q0 7-7 7H20q-7 0-7-7V20q0-7 7-7Z");
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      fill("M27 73V27h11l24 29V27h11v46H62L38 44v29Z");
+      ctx.restore();
+    },
+  },
+  {
+    name: "Column",
+    note: "A tall, condensed N with clipped corners",
+    draw({ fill }) {
+      fill("M26 89V20l10-9h7l17 44V11h14v69l-10 9h-7L40 45v44Z");
+    },
+  },
+  {
+    name: "Double",
+    note: "A diagonal paired with offset uprights",
+    draw({ fill }) {
+      fill("M13 80V20h11v60Z M76 80V20h11v60Z M28 20h12l32 60H60Z");
+    },
+  },
+].map((concept) => ({
+  surface: "#171717",
+  halo: "#171717",
+  blue: "#f5f5f5",
+  light: "#d9d9d9",
+  ...concept,
+}));
+
 function paint(canvas, concept) {
   const ctx = canvas.getContext("2d");
   ctx.scale(canvas.width / 100, canvas.height / 100);
@@ -288,7 +374,12 @@ function paint(canvas, concept) {
   });
 }
 
-const storageKey = "nexus-logo-shortlist-v1";
+const gallery = document.querySelector("#gallery");
+const isLetterSet = gallery.dataset.set === "letters";
+const concepts = isLetterSet ? letterConcepts : originalConcepts;
+const storageKey = isLetterSet
+  ? "nexus-letter-shortlist-v1"
+  : "nexus-logo-shortlist-v1";
 const favorites = new Set();
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
@@ -300,7 +391,6 @@ try {
 } catch {
   // Shortlisting still works for this visit when device storage is unavailable.
 }
-const gallery = document.querySelector("#gallery");
 const template = document.querySelector("#logo-card");
 const toggle = document.querySelector("#shortlist");
 const count = document.querySelector("#shortlist-count");
@@ -354,7 +444,7 @@ function refresh() {
   selection.hidden = selectedNumbers.length === 0;
   selection.textContent = "Shortlisted " + selectedNumbers.join(", ");
   empty.hidden = !shortlistedOnly || selectedNumbers.length > 0;
-  newConcepts.hidden = firstIndex !== 0 || shortlistedOnly;
+  newConcepts.hidden = isLetterSet || firstIndex !== 0 || shortlistedOnly;
 }
 
 toggle.addEventListener("click", () => {

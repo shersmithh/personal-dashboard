@@ -39,6 +39,23 @@ writeFileSync(
     )
     .replace('data-set="all"', 'data-set="new"'),
 );
+writeFileSync(
+  "dist/n-letter-designs.html",
+  logos
+    .replace(
+      "<title>Nexus logo concepts</title>",
+      "<title>Ten N designs for Nexus</title>",
+    )
+    .replace(
+      "<h1>Choose the Nexus logo</h1>",
+      "<h1>Ten N designs for Nexus</h1>",
+    )
+    .replace(
+      'href="./logos-11-20.html">View designs 11–20 →',
+      'href="./logos.html">View earlier logo concepts →',
+    )
+    .replace('data-set="all"', 'data-set="letters"'),
+);
 const files = readdirSync("dist", { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name !== "sw.js")
   .map((entry) => (entry.parentPath + "/" + entry.name).slice(4))
