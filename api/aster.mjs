@@ -59,50 +59,37 @@ export default async function handler(req, res) {
           : "Google AI is unavailable. Try again.",
     );
   try {
-    const list = await fetch(base + "?pageSize=1000", { headers, signal });
-    if (!list.ok) return upstream(list.status);
-    const models = (await list.json()).models || [];
-    const model =
-      models.find(
-        (m) =>
-          m.name === "models/gemma-3-27b-it" &&
-          m.supportedGenerationMethods?.includes("generateContent"),
-      ) ||
-      models.find(
-        (m) =>
-          /^models\/gemma-[a-z0-9.-]+-it$/.test(m.name) &&
-          m.supportedGenerationMethods?.includes("generateContent"),
-      );
-    if (!model)
+    const model = "gemma-4-31b-it";
+    const reply = await fetch(base + "/" + model + ":generateContent", {
+      method: "POST",
+      headers,
+      signal,
+      body: JSON.stringify({
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: prompt + "\nUser request: " + text }],
+          },
+        ],
+        generationConfig: { temperature: 0, maxOutputTokens: 700 },
+      }),
+    });
+    if (reply.status === 404)
       return fail(
         502,
-        "Google lists no supported Gemma model for this project.",
+        "Gemma 4 31B is unavailable for this project. No other model was tried.",
       );
-    const reply = await fetch(
-      base + "/" + model.name.slice(7) + ":generateContent",
-      {
-        method: "POST",
-        headers,
-        signal,
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: prompt + "\nUser request: " + text }],
-            },
-          ],
-          generationConfig: { temperature: 0, maxOutputTokens: 700 },
-        }),
-      },
-    );
     if (!reply.ok) return upstream(reply.status);
-    const output = (await reply.json()).candidates?.[0]?.content?.parts
+    const data = await reply.json();
+    const output = data.candidates?.[0]?.content?.parts
       ?.filter((p) => !p.thought)
       .map((p) => p.text)
       .join("")
       .trim();
     if (!output) return upstream(502);
-    return res.status(200).json({ output });
+    return res
+      .status(200)
+      .json({ output, modelVersion: data.modelVersion || null });
   } catch {
     return upstream(502);
   }

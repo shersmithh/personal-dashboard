@@ -9,11 +9,13 @@ export function CloudGemma({
   review?: (commands: string[]) => void;
 }) {
   const [pass, setPass] = useState(sessionPassword),
+    [version, setVersion] = useState(""),
     [reply, setReply] = useState(""),
     [busy, setBusy] = useState(false);
   const [locked, lock] = useState(!!sessionPassword);
   const seq = useRef(0);
   useEffect(() => {
+    setVersion("");
     setReply("");
     setBusy(false);
     return () => {
@@ -24,6 +26,7 @@ export function CloudGemma({
   async function run() {
     const id = ++seq.current;
     setBusy(true);
+    setVersion("");
     setReply("");
     review?.([]);
     try {
@@ -41,6 +44,7 @@ export function CloudGemma({
         return;
       }
       sessionPassword = pass;
+      setVersion(data.modelVersion || "");
       if (review) {
         try {
           review(
@@ -64,7 +68,7 @@ export function CloudGemma({
   }
   return (
     <details className="cloudGemma">
-      <summary>Gemma online</summary>
+      <summary>Gemma online · Gemma 4 31B</summary>
       <p>
         Only the text you submit goes to Google through Vercel. Your saved
         records stay on this device.
@@ -97,6 +101,7 @@ export function CloudGemma({
           onClick={() => {
             sessionPassword = "";
             setPass("");
+            setVersion("");
             setReply("");
           }}
         >
@@ -108,6 +113,7 @@ export function CloudGemma({
         style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
       >
         {reply}
+        {version && <small>Google model · {version}</small>}
       </p>
     </details>
   );

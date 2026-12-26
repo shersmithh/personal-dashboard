@@ -4,21 +4,19 @@ import handler from "./api/aster.mjs";
 test("Google calls respect optional password and only forward request text", async (t) => {
   process.env.GOOGLE_AI_API_KEY = "dummy-google-key";
   const pass = (process.env.ASTER_AI_PASSWORD = "test-password-long-enough");
+  let unavailable = false;
   const mock = t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(options.headers["x-goog-api-key"], "dummy-google-key");
-    if (!options.body)
-      return Response.json({
-        models: [
-          {
-            name: "models/gemma-3-27b-it",
-            supportedGenerationMethods: ["generateContent"],
-          },
-        ],
-      });
+    assert.equal(
+      url,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemma-4-31b-it:generateContent",
+    );
+    if (unavailable) return new Response(null, { status: 404 });
     assert.ok(
       !options.body.includes(pass) && !options.body.includes("private record"),
     );
     return Response.json({
+      modelVersion: "gemma-4-31b-it-001",
       candidates: [{ content: { parts: [{ text: "Hello!" }] } }],
     });
   });
@@ -49,9 +47,16 @@ test("Google calls respect optional password and only forward request text", asy
   }
   assert.equal((await send("incorrect"))[0], 401);
   assert.equal(mock.mock.callCount(), 0);
-  assert.deepEqual(await send(pass), [200, { output: "Hello!" }]);
+  assert.deepEqual(await send(pass), [
+    200,
+    { output: "Hello!", modelVersion: "gemma-4-31b-it-001" },
+  ]);
   delete process.env.ASTER_AI_PASSWORD;
-  for (let i = 0; i < 4; i++) assert.equal((await send(""))[0], 200);
+  unavailable = true;
+  assert.equal((await send(""))[0], 502);
+  assert.equal(mock.mock.callCount(), 2);
+  unavailable = false;
+  for (let i = 0; i < 3; i++) assert.equal((await send(""))[0], 200);
   assert.equal((await send(""))[0], 429);
-  assert.equal(mock.mock.callCount(), 10);
+  assert.equal(mock.mock.callCount(), 5);
 });
