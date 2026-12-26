@@ -8,9 +8,9 @@ import { timingSafeEqual } from "node:crypto";
 import {
   origin,
   enabled,
-  db,
+  rows,
+  insert,
   session,
-  sessions,
   hash,
   random,
   cookie,
@@ -37,28 +37,24 @@ export default async function access(req, res) {
       const target = action === "logout" ? current : id;
       if (typeof target !== "string" || !/^[a-f0-9]{64}$/.test(target))
         return fail(400, "Invalid device.");
-      await db("HDEL", sessions, target);
+      await rows("DELETE", { id: "eq.session-" + target });
       if (target === current)
         res.setHeader("Set-Cookie", setCookie("__Host-nexus", "", 0));
       return res.json({ ok: true });
     }
     if (action === "status" && current) {
-      const pairs = await db("HGETALL", sessions);
-      const devices = [];
-      for (let i = 0; i < pairs.length; i += 2) {
-        const record = JSON.parse(pairs[i + 1]);
-        if (record.expires > Date.now())
-          devices.push({
-            ...record,
-            id: pairs[i],
-            current: pairs[i] === current,
-          });
-        else await db("HDEL", sessions, pairs[i]);
-      }
+      const devices = (
+        await rows("GET", { id: "like.session-*", expires: "gt." + Date.now() })
+      ).map(({ id, payload, expires }) => ({
+        ...payload,
+        id: id.slice(8),
+        current: id === "session-" + current,
+        expires,
+      }));
       if (devices.some((d) => d.current))
         return res.json({ mode: "trusted", devices });
     }
-    const stored = await db("GET", owner);
+    const stored = (await rows("GET", { id: "eq." + owner }))[0]?.payload;
     const mode = stored ? "login" : "register";
     if (action === "status") return res.json({ mode });
     if (!stored) {
@@ -90,11 +86,10 @@ export default async function access(req, res) {
             },
           });
       const challengeId = random();
-      await db(
-        "SET",
-        "nexus:challenge:" + challengeId,
-        JSON.stringify({ mode, challenge: options.challenge }),
-        "EX",
+      await rows("DELETE", { expires: "lte." + Date.now() });
+      await insert(
+        "challenge-" + challengeId,
+        { mode, challenge: options.challenge },
         180,
       );
       res.setHeader(
@@ -106,18 +101,25 @@ export default async function access(req, res) {
     if (action !== "finish" || !response)
       return fail(400, "Start sign-in again.");
     const flow = cookie(req, "__Host-nexus-flow");
-    const pending = flow && (await db("GETDEL", "nexus:challenge:" + flow));
-    if (!pending || JSON.parse(pending).mode !== mode)
+    const pending =
+      flow &&
+      (
+        await rows("DELETE", {
+          id: "eq.challenge-" + flow,
+          expires: "gt." + Date.now(),
+        })
+      )[0]?.payload;
+    if (!pending || pending.mode !== mode)
       return fail(401, "Sign-in expired. Try again.");
     const options = {
       response,
       expectedOrigin: origin,
       expectedRPID: rpID,
-      expectedChallenge: JSON.parse(pending).challenge,
+      expectedChallenge: pending.challenge,
       requireUserVerification: true,
     };
     if (stored) {
-      const key = JSON.parse(stored);
+      const key = stored;
       if (response.id !== key.id)
         return fail(403, "Choose the Nexus owner passkey.");
       const auth = await verifyAuthenticationResponse({
@@ -132,16 +134,11 @@ export default async function access(req, res) {
       const reg = await verifyRegistrationResponse(options).catch(() => null);
       if (!reg?.verified) return fail(403, "Passkey registration failed.");
       const { credential } = reg.registrationInfo;
-      const saved = await db(
-        "SET",
-        owner,
-        JSON.stringify({
-          id: credential.id,
-          publicKey: Buffer.from(credential.publicKey).toString("base64url"),
-          counter: credential.counter,
-        }),
-        "NX",
-      );
+      const saved = await insert(owner, {
+        id: credential.id,
+        publicKey: Buffer.from(credential.publicKey).toString("base64url"),
+        counter: credential.counter,
+      });
       if (!saved) return fail(409, "Already registered. Reload to sign in.");
     }
     const token = random();
@@ -149,18 +146,13 @@ export default async function access(req, res) {
     const name =
       agent.match(/iPhone|iPad|Macintosh|Windows|Android|Linux/)?.[0] ||
       "Browser";
-    await db(
-      "HSET",
-      sessions,
-      hash(token),
-      JSON.stringify({ name, expires: Date.now() + lifetime * 1000 }),
-    );
+    await insert("session-" + hash(token), { name }, lifetime);
     res.setHeader("Set-Cookie", [
       setCookie("__Host-nexus", token, lifetime),
       setCookie("__Host-nexus-flow", "", 0),
     ]);
     return res.json({ ok: true });
   } catch {
-    return fail(503, "Check Nexus Redis configuration and connection.");
+    return fail(503, "Check Nexus Supabase configuration and connection.");
   }
 }

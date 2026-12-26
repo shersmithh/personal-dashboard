@@ -8,7 +8,7 @@ function connect() {
     request.onsuccess = () => resolve(request.result);
   });
 }
-export async function deviceData(next?: State) {
+export async function legacyData(next?: State) {
   const db = await connect();
   try {
     return await new Promise<State>((resolve, reject) => {
@@ -52,4 +52,40 @@ export async function enableOffline() {
     if (!document.hidden && navigator.onLine) check();
   });
   await navigator.serviceWorker.ready;
+}
+
+export const cloud = import.meta.env.VITE_NEXUS_PRIVATE === "true";
+export async function deviceData(next?: State): Promise<State> {
+  if (!cloud) return legacyData(next);
+  const body = next ? JSON.stringify(next) : undefined;
+  if (body && new Blob([body]).size > 4200000)
+    throw Error("Workspace exceeds 4.2 MB. Reduce attachments before saving.");
+  const res = await fetch("/api/workspace", {
+    method: next ? "PUT" : "GET",
+    headers: { "Content-Type": "application/json" },
+    body,
+    cache: "no-store",
+  });
+  if (!res.ok)
+    throw Error(
+      res.status === 409
+        ? "Another device saved changes. Reload before editing."
+        : "Could not access Supabase. Check your connection and sign in again.",
+    );
+  const result = await res.json();
+  if (next) return { ...next, version: result.version };
+  if (result.workspace) return result.workspace;
+  const local = await legacyData().catch(() => null);
+  if (
+    local &&
+    (local.version || local.records.length || local.chat.length) &&
+    confirm(
+      "Import this browser’s existing Nexus workspace (" +
+        local.records.length +
+        " records) to Supabase? Cancel to open an empty workspace. The local copy will be kept.",
+    )
+  ) {
+    return deviceData({ ...local, version: 0 });
+  }
+  return { records: [], prefs: { name: "Bob" }, chat: [], version: 0 };
 }

@@ -10,7 +10,7 @@ import MobilePreview from "./MobilePreview";
 import { GemmaPanel } from "./GemmaPanel";
 import { plan, changeField } from "./commands";
 import { Mic } from "lucide-react";
-import { deviceData, enableOffline } from "./device";
+import { cloud, legacyData, deviceData, enableOffline } from "./device";
 import { Dashboard, FinanceLab, Voice, reflow } from "./upgrades";
 import { X } from "lucide-react";
 import { Chart, Dialog } from "./components";
@@ -542,7 +542,7 @@ function App() {
                 openDevice().catch(() => toast("Device storage unavailable"))
               }
             >
-              Open on-device workspace
+              {cloud ? "Retry Supabase connection" : "Open on-device workspace"}
             </button>
           )}
         </section>
@@ -1532,11 +1532,36 @@ function App() {
               <h3>Workspace data</h3>
               {localMode && (
                 <>
-                  <p>{cacheStatus}</p>
-                  <p>
-                    Saved on this device. Export a backup before clearing
-                    website data or changing devices.
-                  </p>
+                  {cloud ? (
+                    <>
+                      <p>
+                        Saved to Supabase. Reload to see edits from another
+                        device. Internet required.
+                      </p>
+                      <button
+                        onClick={() =>
+                          legacyData()
+                            .then((d) =>
+                              download(
+                                "nexus-local-backup.json",
+                                JSON.stringify(d),
+                              ),
+                            )
+                            .catch(() => toast("Local backup unavailable"))
+                        }
+                      >
+                        Export previous device data
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p>{cacheStatus}</p>
+                      <p>
+                        Saved on this device. Export a backup before clearing
+                        website data or changing devices.
+                      </p>
+                    </>
+                  )}
                   {localStorage.asterDemo && (
                     <button
                       onClick={() =>
@@ -2791,7 +2816,11 @@ function App() {
             <span>
               {name}
               <small>
-                {localMode ? "On this device" : "Private workspace"}
+                {cloud
+                  ? "Supabase"
+                  : localMode
+                    ? "On this device"
+                    : "Private workspace"}
               </small>
             </span>
             <ChevronDown />
@@ -2961,7 +2990,11 @@ function App() {
             <>
               <p>
                 {name} ·{" "}
-                {localMode ? "Stored on this device" : "Private workspace"}
+                {cloud
+                  ? "Stored in Supabase"
+                  : localMode
+                    ? "Stored on this device"
+                    : "Private workspace"}
               </p>
               <button onClick={() => go("Settings")}>Settings</button>
               {import.meta.env.VITE_DEVICE_ONLY !== "true" && (

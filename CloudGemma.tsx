@@ -72,7 +72,7 @@ export function CloudGemma({
       <summary>Gemma online · Gemma 4 31B</summary>
       <p>
         Only the text you submit goes to Google through Vercel. Your saved
-        records stay on this device.
+        records are stored separately.
       </p>
       {locked && (
         <input

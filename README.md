@@ -98,8 +98,12 @@ Nexus uploads delivery times and the device push subscription, without task titl
 
 ### Private Nexus on Vercel
 
-Connect a dedicated Upstash Redis database to Production with UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN (read/write). Set NEXUS_PRIVATE=true and NEXUS_SETUP_CODE to a password-manager-generated random string of 32 or more characters. Keep these server secrets out of Git and chat. Redeploy. Set NEXUS_ORIGIN if using a different canonical HTTPS origin from https://personal-dashboard-bob.vercel.app (omit trailing slash).
+Run nexus.sql in the Supabase SQL Editor. Configure SUPABASE_URL and SUPABASE_SECRET_KEY in Vercel Production. Set NEXUS_PRIVATE=true and NEXUS_SETUP_CODE to a password-manager-generated random string of 32 or more characters. Keep these server secrets out of Git and chat. Redeploy. Set NEXUS_ORIGIN if using a different canonical HTTPS origin from https://personal-dashboard-bob.vercel.app (omit trailing slash).
 
 Open the production site online, enter the setup code and create the single owner passkey. Use the same synced passkey on other devices or scan the browser's sign-in QR code with your phone. Keep NEXUS_PRIVATE=true even if removing the setup code after registration. Removing both settings restores public mode on rebuild. Disable old public deployments separately.
 
 Each browser session lasts 30 days from sign-in. Revoke sessions in Settings → System. Revocation does not disable a synced passkey. Verification needs internet access. Static files remain public and existing IndexedDB records stay local and unencrypted by Nexus. Reload existing installations online to pick up the gate.
+
+Open the browser holding your primary workspace first. Accept the import prompt to copy its records, preferences and chat into PostgreSQL. Existing IndexedDB copies remain available for export in Settings. If the cloud already contains a workspace, other local copies are not automatically merged. Reload to retrieve edits from other devices. Stale saves are rejected. Attachments are embedded in the workspace, with a total save limit of 4.2 MB. Optional scheduled push alerts still require their separate queue.
+
+Run VITE_DEVICE_ONLY=true VITE_NEXUS_PRIVATE=true npm run build followed by node supabase-smoke.mjs for a Chromium test using a simulated Data API and virtual passkey.

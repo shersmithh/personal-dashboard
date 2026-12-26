@@ -4,7 +4,7 @@ export const origin =
 export const enabled =
   process.env.NEXUS_SETUP_CODE !== undefined ||
   process.env.NEXUS_PRIVATE === "true";
-export const sessions = "nexus:sessions";
+
 export const random = () => randomBytes(32).toString("base64url");
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
 export const cookie = (req, name) =>
@@ -22,29 +22,36 @@ export function setCookie(name, token, seconds) {
     "; Secure; HttpOnly; SameSite=Lax"
   );
 }
-export async function db(...args) {
-  const url = process.env.UPSTASH_REDIS_REST_URL,
-    token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) throw Error("Missing Redis");
+export async function rows(method, filters = {}, body) {
+  const url = new URL("/rest/v1/nexus", process.env.SUPABASE_URL);
+  url.search = new URLSearchParams(filters);
   const res = await fetch(url, {
-    method: "POST",
+    method,
     headers: {
-      Authorization: "Bearer " + token,
+      apikey: process.env.SUPABASE_SECRET_KEY,
       "Content-Type": "application/json",
+      Prefer: "return=representation",
     },
-    body: JSON.stringify(args),
-    signal: AbortSignal.timeout(5000),
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
   });
-  const data = await res.json();
-  if (!res.ok || data.error) throw Error("Redis unavailable");
-  return data.result;
+  if (res.status === 409 && method === "POST") return [];
+  if (!res.ok) throw Error("Supabase unavailable");
+  return res.json();
+}
+export async function insert(id, payload, seconds) {
+  const expires = seconds ? Date.now() + seconds * 1000 : null;
+  return (await rows("POST", {}, { id, payload, expires })).length === 1;
 }
 export async function session(req) {
   const token = cookie(req, "__Host-nexus");
   if (!token) return null;
   const id = hash(token);
-  const raw = await db("HGET", sessions, id);
-  if (!raw || JSON.parse(raw).expires <= Date.now()) return null;
+  const [row] = await rows("GET", {
+    id: "eq.session-" + id,
+    expires: "gt." + Date.now(),
+  });
+  if (!row) return null;
   return id;
 }
 export async function allowed(req, res) {
