@@ -114,11 +114,11 @@ footer {
   width: 35px;
   height: 35px;
   flex: 0 0 auto;
-  background: url("/nexus-keel-600.png") center / contain no-repeat;
+  background: url("/nexus-keel-blue-600.png") center / contain no-repeat;
   vertical-align: middle;
 }
 .light .keelMark {
-  filter: invert(1);
+  filter: brightness(0.65);
 }
 .previewBrand,
 .top .phoneBrand {
