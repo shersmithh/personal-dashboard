@@ -1,3 +1,4 @@
+import { FoldMark } from "./FoldMark";
 import { NoteEditor, tagsOf, checklist } from "./NoteEditor";
 import { Briefing, Outlook, Receipt, Status } from "./Insights";
 import { Push, usePush } from "./Push";
@@ -16,7 +17,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import {
-  Asterisk,
+  type LucideIcon,
   PanelLeft,
   LayoutDashboard,
   Wallet,
@@ -73,7 +74,7 @@ import Landscape from "./Landscape";
 import "@fontsource-variable/dm-sans";
 import "./style.css";
 import "./personal-os.css";
-const icons: Record<string, typeof Asterisk> = {
+const icons: Record<string, LucideIcon> = {
   Overview: LayoutDashboard,
   Finance: Wallet,
   Productivity: SquareCheckBig,
@@ -506,7 +507,7 @@ function App() {
         <Landscape />
         <section>
           <h1>
-            <Asterisk /> Nexus
+            <FoldMark /> Nexus
           </h1>
           <p>{auth}</p>
           {auth === "Sign in" && (
@@ -2749,7 +2750,7 @@ function App() {
       {mobile && <div className="shade" onClick={() => H(false)} />}
       <aside>
         <div className="brand">
-          <Asterisk />
+          <FoldMark />
           <span>Nexus</span>
           <button
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -2800,6 +2801,7 @@ function App() {
           <button className="hamb" onClick={() => H(true)} aria-label="Menu">
             <Menu />
           </button>
+          {page === "Overview" && <FoldMark className="overviewMark" />}
           {page === "Overview" ? (
             <div className="osGreeting">
               <b>
@@ -2816,7 +2818,10 @@ function App() {
           ) : (
             <b className="desktopTitle">{page}</b>
           )}
-          <b className="phoneBrand">Nexus</b>
+          <b className="phoneBrand">
+            <FoldMark />
+            Nexus
+          </b>
           <span className="grow" />
           <button onClick={() => open("Search")} aria-label="Search">
             <Search />

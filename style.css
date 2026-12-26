@@ -109,12 +109,50 @@ footer {
   letter-spacing: -1px;
   gap: 6px;
 }
-.brand > svg,
-.login h1 svg {
-  color: var(--accent);
-  width: 34px;
-  height: 34px;
-  stroke-width: 3;
+.foldMark {
+  position: relative;
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  color: var(--accent, #80b6ff);
+  vertical-align: middle;
+}
+.foldMark::before,
+.foldMark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+}
+.foldMark::before {
+  clip-path: polygon(
+    16% 82%,
+    16% 18%,
+    31% 18%,
+    31% 73%,
+    16% 82%,
+    69% 82%,
+    69% 27%,
+    84% 18%,
+    84% 82%,
+    69% 82%
+  );
+}
+.foldMark::after {
+  background: color-mix(in srgb, currentColor 57%, var(--text, #f2f4f8));
+  clip-path: polygon(16% 18%, 33% 18%, 84% 82%, 67% 82%);
+}
+.previewBrand,
+.top .phoneBrand {
+  align-items: center;
+  gap: 5px;
+}
+.previewBrand {
+  display: inline-flex;
+}
+.foldMark.overviewMark {
+  display: none;
 }
 .brand button {
   margin-left: auto;
@@ -664,7 +702,7 @@ a {
   }
   .compact aside span,
   .compact aside small,
-  .compact .brand > svg,
+  .compact .brand > .foldMark,
   .compact .profile svg {
     display: none;
   }
@@ -1008,9 +1046,16 @@ dialog summary svg {
     display: none;
   }
   .top .phoneBrand {
-    display: block;
+    display: inline-flex;
     color: var(--accent);
     font-size: 19px;
+  }
+  .foldMark.overviewMark {
+    display: inline-block;
+  }
+  .top .foldMark {
+    width: 24px;
+    height: 24px;
   }
   .recordTools .upload {
     margin: 0;

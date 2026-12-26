@@ -67,7 +67,7 @@ self.addEventListener("push", (event) =>
         event.data?.text() === "Test notification"
           ? "Notifications are working."
           : "You have a reminder. Open Nexus to review your day.",
-      icon: "/aster-192.png",
+      icon: "/nexus-fold-192.png",
     }),
   ),
 );

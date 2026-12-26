@@ -1,3 +1,4 @@
+import { FoldMark } from "./FoldMark";
 import { useState, useRef } from "react";
 import {
   Menu,
@@ -86,7 +87,10 @@ export default function MobilePreview({ mode }: { mode: string }) {
         <button aria-label="Menu" onClick={() => open("Menu")}>
           <Menu />
         </button>
-        <b>Nexus</b>
+        <b className="previewBrand">
+          <FoldMark />
+          Nexus
+        </b>
         <small>{mode} · demo</small>
       </div>
       <div className="vista">
