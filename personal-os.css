@@ -411,3 +411,96 @@ button.osCard:hover {
   margin: 12px 0;
   font-size: 13px;
 }
+.noteEdit {
+  margin: 14px 0;
+  min-width: 0;
+}
+.noteBar,
+.noteLine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.noteBar {
+  border: 1px solid var(--edge);
+  border-radius: 12px 12px 0 0;
+  background: var(--soft);
+  padding: 2px;
+}
+.noteBar button,
+.noteLine button,
+.noteLine .upload {
+  min-height: 42px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--accent);
+}
+.noteBar button {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+}
+.noteBar button:last-child {
+  flex: none;
+  font-size: 13px;
+  color: var(--accent);
+}
+.noteEdit textarea,
+.noteRead {
+  width: 100%;
+  min-height: 155px;
+  border: 1px solid var(--edge);
+  border-radius: 0 0 12px 12px;
+  padding: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  margin: 0 0 8px;
+}
+.noteRead pre {
+  white-space: pre-wrap;
+}
+.noteLine input[type="text"],
+.noteLine a {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.noteLine input[type="text"] {
+  border: 0;
+  background: transparent;
+}
+.noteLine input:checked + input {
+  text-decoration: line-through;
+  color: var(--dim);
+}
+.noteLine input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+.noteLine button {
+  min-width: 40px;
+}
+.noteEdit small {
+  display: block;
+  margin: 6px 0;
+  color: var(--dim);
+}
+.noteFilters select {
+  min-width: 0;
+  flex-basis: 95px;
+}
+.noteActions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 10px 0;
+  background: var(--panel);
+  border-top: 1px solid var(--edge);
+}
+form:has(.noteEdit) input {
+  scroll-margin-bottom: 76px;
+}

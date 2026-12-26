@@ -1,3 +1,4 @@
+import { NoteEditor, tagsOf, checklist } from "./NoteEditor";
 import { Briefing, Outlook, Receipt, Status } from "./Insights";
 import { Push, usePush } from "./Push";
 import { Assistant } from "./Assistant";
@@ -115,6 +116,7 @@ function App() {
     open("Voice command");
   }
 
+  const [tag, setTag] = useState("");
   const [folder, setFolder] = useState("");
   const [pinned, setPinned] = useState(false);
   const [panel, panelSet] = useState(false),
@@ -265,6 +267,7 @@ function App() {
     if (mobile || phone) window.scrollTo(0, 0);
     draftSet({});
     setFolder("");
+    setTag("");
     setPinned(false);
     G(x);
     B("");
@@ -298,7 +301,7 @@ function App() {
     R({
       kind: k,
       ...(k === "Note" && page === "Notes"
-        ? { folder, favorite: pinned ? "yes" : "" }
+        ? { folder, tags: tag, favorite: pinned ? "yes" : "" }
         : {}),
       title: "",
       date: d,
@@ -1106,6 +1109,11 @@ function App() {
   function workspace() {
     if (page === "Notes") {
       const notes = records.filter((r) => noteKinds.includes(r.kind));
+      const tags = [
+        ...new Set(
+          [...notes.flatMap((r) => tagsOf(r.tags)), tag].filter(Boolean),
+        ),
+      ].sort();
       const folders = [
         ...new Set([...notes.map((r) => r.folder), folder].filter(Boolean)),
       ].sort();
@@ -1114,6 +1122,7 @@ function App() {
           (r) =>
             matches(r) &&
             (!folder || r.folder === folder) &&
+            (!tag || tagsOf(r.tags).includes(tag)) &&
             (!pinned || r.favorite === "yes"),
         )
         .sort(
@@ -1129,6 +1138,20 @@ function App() {
               <Star fill={pinned ? "currentColor" : "none"} />
               Pinned
             </button>
+            {tags.length > 0 && (
+              <select
+                aria-label="Notes tag"
+                value={tag}
+                onChange={(e) => setTag(e.target.value)}
+              >
+                <option value="">All tags</option>
+                {tags.map((t) => (
+                  <option key={t} value={t}>
+                    #{t}
+                  </option>
+                ))}
+              </select>
+            )}
             {folders.length > 0 && (
               <select
                 aria-label="Notes folder"
@@ -1154,7 +1177,15 @@ function App() {
                   {[
                     fmt(r.date),
                     r.folder,
-                    r.tags,
+                    tagsOf(r.tags)
+                      .map((t) => "#" + t)
+                      .join(" "),
+                    r.kind === "Note" &&
+                      r.subtasks &&
+                      checklist(r).filter((c) => c.done).length +
+                        "/" +
+                        checklist(r).length +
+                        " done",
                     r.filename,
                     r.kind !== "Note" && r.kind,
                   ]
@@ -1170,6 +1201,7 @@ function App() {
                   onClick={() => {
                     setPinned(false);
                     setFolder("");
+                    setTag("");
                     Q("");
                   }}
                 >
@@ -2090,6 +2122,8 @@ function App() {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (e.currentTarget.querySelector(".noteEdit[aria-busy=true]"))
+            return toast("Wait for attachments to finish loading");
           if (row.days && !/^[0-6, ]+$/.test(row.days))
             return toast("Use weekday numbers 0–6");
           if (!row.title.trim()) return toast("Enter a title");
@@ -2128,6 +2162,7 @@ function App() {
           />
         </details>
         {input("title")}
+        {k === "Note" && <NoteEditor row={row} set={R} />}
         <div className="fields">
           {[
             "date",
@@ -2135,7 +2170,7 @@ function App() {
             ...keys.filter((x) => !["file", "subtasks", "answer"].includes(x)),
           ].map(input)}
         </div>
-        {keys.includes("file") && (
+        {k !== "Note" && keys.includes("file") && (
           <>
             <label>
               Attachment · max 3 MB
@@ -2172,7 +2207,7 @@ function App() {
           rows("Note")
             .filter((x) => x.title === row.link)
             .map(item)}
-        {keys.includes("subtasks") && (
+        {k !== "Note" && keys.includes("subtasks") && (
           <>
             {input("subtasks")}
             {row.subtasks?.split("\n").map((s, i) => (
@@ -2193,40 +2228,44 @@ function App() {
             {input("answer")}
           </details>
         )}
-        <div className="tools">
-          {["Bold", "Italic", "Heading", "List"].map((label, i) => (
-            <button
-              type="button"
-              key={label}
-              onClick={(e) => {
-                const field = e.currentTarget
-                  .closest("form")!
-                  .querySelectorAll("textarea");
-                const area = field[field.length - 1],
-                  a = area.selectionStart,
-                  b = area.selectionEnd,
-                  mark = ["**", "*", "## ", "- "][i];
-                patch(
-                  "body",
-                  area.value.slice(0, a) +
-                    mark +
-                    (area.value.slice(a, b) || label) +
-                    (i < 2 ? mark : "") +
-                    area.value.slice(b),
-                );
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {input("body")}
-        {row.body && (
-          <Markdown skipHtml disallowedElements={["img"]}>
-            {row.body}
-          </Markdown>
+        {k !== "Note" && (
+          <>
+            <div className="tools">
+              {["Bold", "Italic", "Heading", "List"].map((label, i) => (
+                <button
+                  type="button"
+                  key={label}
+                  onClick={(e) => {
+                    const field = e.currentTarget
+                      .closest("form")!
+                      .querySelectorAll("textarea");
+                    const area = field[field.length - 1],
+                      a = area.selectionStart,
+                      b = area.selectionEnd,
+                      mark = ["**", "*", "## ", "- "][i];
+                    patch(
+                      "body",
+                      area.value.slice(0, a) +
+                        mark +
+                        (area.value.slice(a, b) || label) +
+                        (i < 2 ? mark : "") +
+                        area.value.slice(b),
+                    );
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {input("body")}
+            {row.body && (
+              <Markdown skipHtml disallowedElements={["img"]}>
+                {row.body}
+              </Markdown>
+            )}
+          </>
         )}
-        <footer>
+        <footer className={k === "Note" ? "noteActions" : undefined}>
           <button
             type="button"
             title={k === "Note" ? "Pin note" : "Favorite"}
