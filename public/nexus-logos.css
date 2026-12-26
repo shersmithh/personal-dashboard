@@ -1,0 +1,235 @@
+:root {
+  color-scheme: dark;
+  font-family: "DM Sans", "Avenir Next", system-ui, sans-serif;
+  background: #111316;
+  color: #f2f4f8;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.wrap {
+  width: min(1180px, calc(100% - 64px));
+  margin-inline: auto;
+}
+.topbar {
+  border-bottom: 1px solid #292d34;
+}
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+  gap: 12px;
+}
+.brand {
+  color: inherit;
+  text-decoration: none;
+  font-size: 19px;
+  font-weight: 730;
+  letter-spacing: -0.035em;
+}
+.brand span {
+  color: #a5acbb;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  margin-left: 10px;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #8cbeff;
+  outline-offset: 4px;
+}
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 9px;
+  border: 1px solid #353b47;
+  border-radius: 10px;
+  background: #1b1e24;
+  padding: 0 12px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.view-toggle span {
+  color: #a6cbff;
+  font-variant-numeric: tabular-nums;
+}
+.view-toggle[aria-pressed="true"],
+.view-toggle:hover {
+  background: #24364f;
+  border-color: #5178ae;
+}
+main {
+  padding: 48px 0 64px;
+}
+.intro {
+  margin-bottom: 32px;
+}
+h1 {
+  font-size: clamp(2rem, 5.1vw, 3.65rem);
+  line-height: 1.08;
+  letter-spacing: -0.065em;
+  margin: 0 0 13px;
+  font-weight: 720;
+}
+.intro p {
+  color: #aeb6c5;
+  max-width: 48ch;
+  font-size: 15px;
+  margin: 0;
+  line-height: 1.55;
+}
+.selection {
+  color: #a6cbff;
+  font-size: 14px;
+  margin: -12px 0 20px;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.card {
+  min-width: 0;
+  border: 1px solid #2c3039;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #191c21;
+}
+.card.selected {
+  border-color: #779fd6;
+}
+.stage {
+  aspect-ratio: 1.92;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 49% 46%, var(--halo), transparent 72%),
+    var(--surface);
+}
+.lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 9px;
+}
+.lockup canvas {
+  width: clamp(56px, 7vw, 90px);
+  height: auto;
+}
+.lockup span {
+  font-size: clamp(2.3rem, 4vw, 3.05rem);
+  font-weight: 740;
+  line-height: 1;
+  letter-spacing: -0.07em;
+}
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px 13px 14px;
+  border-top: 1px solid #2c3039;
+}
+.app-icon {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 24%;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(150deg, var(--halo), transparent 110%), var(--surface);
+  box-shadow:
+    inset 0 0 0 1px #ffffff23,
+    0 2px 5px #0005;
+}
+.app-icon canvas {
+  width: 34px;
+  height: 34px;
+}
+.caption-text {
+  flex: 1;
+  min-width: 0;
+}
+.caption h2 {
+  font-size: 15px;
+  margin: 0 0 3px;
+  font-weight: 680;
+}
+.caption p {
+  color: #aab2c1;
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 0;
+}
+.star {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #aab5c8;
+  font-size: 24px;
+  line-height: 1;
+}
+.star:hover {
+  border-color: #444f61;
+  background: #262d39;
+}
+.star[aria-pressed="true"] {
+  color: #9ac6ff;
+  background: #233750;
+}
+.empty {
+  color: #aab2c1;
+}
+@media (max-width: 960px) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 550px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+  .topbar-inner {
+    min-height: 62px;
+  }
+  .brand span {
+    margin-left: 6px;
+  }
+  main {
+    padding-top: 32px;
+  }
+  .intro {
+    margin-bottom: 24px;
+  }
+  .gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .lockup canvas {
+    width: 72px;
+  }
+  .stage {
+    aspect-ratio: 2.22;
+  }
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#111316" />
+    <title>Nexus logo concepts</title>
+    <link rel="stylesheet" href="./nexus-logos.css" />
+    <script src="./nexus-logos.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="./logos.html"
+          >Nexus<span> / Logo concepts</span></a
+        >
+        <button
+          class="view-toggle"
+          id="shortlist"
+          type="button"
+          aria-pressed="false"
+        >
+          Shortlist <span id="shortlist-count">0</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <header class="intro">
+        <h1>Choose the Nexus logo</h1>
+        <p>
+          Ten concepts for your dashboard. Tap the star to shortlist your
+          favorites.
+        </p>
+      </header>
+      <p id="selection" class="selection" role="status" hidden></p>
+      <div id="gallery" class="gallery"></div>
+      <p id="empty" class="empty" hidden>
+        Your shortlist is empty. Star a concept to add it.
+      </p>
+      <noscript>Enable JavaScript to view the logo concepts.</noscript>
+    </main>
+    <template id="logo-card">
+      <article class="card">
+        <div class="stage">
+          <div class="lockup" aria-hidden="true">
+            <canvas class="mark" width="288" height="288"></canvas>
+            <span>Nexus</span>
+          </div>
+        </div>
+        <div class="caption">
+          <div
+            class="app-icon"
+            title="Home Screen icon preview"
+            aria-hidden="true"
+          >
+            <canvas width="120" height="120"></canvas>
+          </div>
+          <div class="caption-text">
+            <h2></h2>
+            <p></p>
+          </div>
+          <button type="button" class="star" aria-pressed="false"></button>
+        </div>
+      </article>
+    </template>
+  </body>
+</html>
