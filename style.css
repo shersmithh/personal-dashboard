@@ -116,8 +116,11 @@ footer {
   width: 30px;
   height: 30px;
   flex: 0 0 auto;
-  color: var(--text, #f2f4f8);
+  color: #f5f5f5;
   vertical-align: middle;
+}
+.light .foldMark {
+  color: #242424;
 }
 .foldMark::before,
 .foldMark::after {
@@ -141,7 +144,7 @@ footer {
   );
 }
 .foldMark::after {
-  background: color-mix(in srgb, currentColor 72%, var(--accent, #80b6ff));
+  background: color-mix(in srgb, currentColor 88%, #0c0c0c);
   clip-path: polygon(14% 17%, 34% 17%, 86% 83%, 66% 83%);
 }
 .previewBrand,

@@ -26,14 +26,14 @@ const concepts = [
   },
   {
     name: "Fold",
-    note: "A sculpted N monogram",
-    surface: "#121827",
-    halo: "#243656",
-    blue: "#609fff",
-    light: "#c1d9ff",
+    note: "A sculpted N on flat charcoal",
+    surface: "#141414",
+    halo: "#141414",
+    blue: "#f5f5f5",
+    light: "#d9d9d9",
     draw({ fill }) {
-      fill("M16 82V18h15v55z M69 27l15-9v64H69z");
-      fill("M16 18h17l51 64H67z", true);
+      fill("M14 83V17h20l32 40V17h20v66H66L34 43v40z");
+      fill("M14 17h20l52 66H66z", true);
     },
   },
   {
