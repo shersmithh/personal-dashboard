@@ -1233,8 +1233,15 @@ function App() {
     }
     return (
       <>
-        {page === "Finance" && import.meta.env.VITE_DEVICE_ONLY === "true" && (
-          <Receipt edit={edit} currency={p.currency || "USD"} />
+        {page === "Finance" && (
+          <div className="financeActions">
+            <button className="primary" onClick={() => create("Expense")}>
+              <Plus /> Add expense
+            </button>
+            {import.meta.env.VITE_DEVICE_ONLY === "true" && (
+              <Receipt edit={edit} currency={p.currency || "USD"} />
+            )}
+          </div>
         )}
         {page === "Finance" && sections(["Summary", "Records", "Reports"])}
         {(page !== "Finance" || section === 1) && (
@@ -1251,66 +1258,69 @@ function App() {
                 "Calendar view",
               )}
             {page === "Finance" && (
-              <>
-                <button
-                  onClick={() =>
-                    download(
-                      "finance.csv",
-                      Papa.unparse(filtered, {
-                        escapeFormulae: true,
-                        columns: [...new Set(filtered.flatMap(Object.keys))],
-                      }),
-                    )
-                  }
-                >
-                  Export CSV
-                </button>
-                <label className="upload">
-                  Import CSV
-                  <input
-                    hidden
-                    type="file"
-                    accept=".csv"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const result = Papa.parse<Row>(await file.text(), {
-                        header: true,
-                        skipEmptyLines: true,
-                      });
-                      if (
-                        result.errors.length ||
-                        !result.data.length ||
-                        result.data.some(
-                          (x) =>
-                            !x.title ||
-                            !types.includes(x.kind) ||
-                            !x.date ||
-                            isNaN(+at(x.date)) ||
-                            !Number.isFinite(+x.amount),
-                        )
+              <details className="csvTools">
+                <summary>CSV tools</summary>
+                <div className="tools">
+                  <button
+                    onClick={() =>
+                      download(
+                        "finance.csv",
+                        Papa.unparse(filtered, {
+                          escapeFormulae: true,
+                          columns: [...new Set(filtered.flatMap(Object.keys))],
+                        }),
                       )
-                        return toast(
-                          "Expected kind, title, date and numeric amount",
-                        );
-                      if (
-                        confirm(
-                          "Import " +
-                            result.data.length +
-                            " financial records?",
-                        )
-                      )
-                        save({
-                          records: [
-                            ...result.data.map((x) => ({ ...x, id: uid() })),
-                            ...records,
-                          ],
+                    }
+                  >
+                    Export CSV
+                  </button>
+                  <label className="upload">
+                    Import CSV
+                    <input
+                      hidden
+                      type="file"
+                      accept=".csv"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const result = Papa.parse<Row>(await file.text(), {
+                          header: true,
+                          skipEmptyLines: true,
                         });
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-              </>
+                        if (
+                          result.errors.length ||
+                          !result.data.length ||
+                          result.data.some(
+                            (x) =>
+                              !x.title ||
+                              !types.includes(x.kind) ||
+                              !x.date ||
+                              isNaN(+at(x.date)) ||
+                              !Number.isFinite(+x.amount),
+                          )
+                        )
+                          return toast(
+                            "Expected kind, title, date and numeric amount",
+                          );
+                        if (
+                          confirm(
+                            "Import " +
+                              result.data.length +
+                              " financial records?",
+                          )
+                        )
+                          save({
+                            records: [
+                              ...result.data.map((x) => ({ ...x, id: uid() })),
+                              ...records,
+                            ],
+                          });
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </details>
             )}
           </div>
         )}
@@ -2090,6 +2100,9 @@ function App() {
       ],
     };
     const labels: Row = {
+      title: k === "Expense" ? "What it was" : "title",
+      date: k === "Task" ? "Due date" : "Date",
+      category: "Category",
       body: "Notes · Markdown",
       days: "Days (0 Sun – 6 Sat, blank for all)",
       account: "Account name",
@@ -2157,30 +2170,11 @@ function App() {
         </label>
       );
     };
-    return (
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (e.currentTarget.querySelector(".noteEdit[aria-busy=true]"))
-            return toast("Wait for attachments to finish loading");
-          if (row.days && !/^[0-6, ]+$/.test(row.days))
-            return toast("Use weekday numbers 0–6");
-          if (!row.title.trim()) return toast("Enter a title");
-          if (
-            (modules.Finance.includes(k) || k === "Rule") &&
-            !confirm("Save this " + k + "?")
-          )
-            return;
-          if (
-            await put({
-              ...row,
-              done: row.status === "Done" ? "yes" : "",
-              status: keys.includes("status") ? row.status : "",
-            })
-          )
-            B("");
-        }}
-      >
+    const simple = k === "Task" || k === "Expense";
+    const basicFields =
+      k === "Task" ? ["date"] : ["amount", "category", "date"];
+    const extraFields = (
+      <>
         {!row.id &&
           options(k, activeKinds, (v) => create(v, row.date), "Record type")}
         <details>
@@ -2200,14 +2194,16 @@ function App() {
             }}
           />
         </details>
-        {input("title")}
+        {!simple && input("title")}
         {k === "Note" && <NoteEditor row={row} set={R} />}
         <div className="fields">
           {[
             "date",
             "category",
             ...keys.filter((x) => !["file", "subtasks", "answer"].includes(x)),
-          ].map(input)}
+          ]
+            .filter((key) => !simple || !basicFields.includes(key))
+            .map(input)}
         </div>
         {k !== "Note" && keys.includes("file") && (
           <>
@@ -2305,6 +2301,47 @@ function App() {
               </Markdown>
             )}
           </>
+        )}
+      </>
+    );
+    return (
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (e.currentTarget.querySelector(".noteEdit[aria-busy=true]"))
+            return toast("Wait for attachments to finish loading");
+          if (row.days && !/^[0-6, ]+$/.test(row.days))
+            return toast("Use weekday numbers 0–6");
+          if (!row.title.trim()) return toast("Enter a title");
+          if (
+            ((modules.Finance.includes(k) && (k !== "Expense" || !!row.id)) ||
+              k === "Rule") &&
+            !confirm("Save this " + k + "?")
+          )
+            return;
+          if (
+            await put({
+              ...row,
+              done: row.status === "Done" ? "yes" : "",
+              status: keys.includes("status") ? row.status : "",
+            })
+          )
+            B("");
+        }}
+      >
+        {simple && (
+          <>
+            {input("title")}
+            <div className="fields">{basicFields.map(input)}</div>
+          </>
+        )}
+        {simple ? (
+          <details className="editorOptions" key={k + (row.id || "")}>
+            <summary>More options</summary>
+            {extraFields}
+          </details>
+        ) : (
+          extraFields
         )}
         <footer className={k === "Note" ? "noteActions" : undefined}>
           <button

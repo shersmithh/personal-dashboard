@@ -105,7 +105,9 @@ footer {
 }
 .brand {
   padding: 21px 6px 26px 8px;
-  font: 650 26px system-ui, sans-serif;
+  font:
+    650 26px system-ui,
+    sans-serif;
   letter-spacing: -1px;
   gap: 6px;
 }
@@ -1212,4 +1214,30 @@ dialog summary svg {
   background: #522a2b;
   border-radius: 8px;
   padding: 12px;
+}
+
+.financeActions {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.financeActions .brief {
+  width: 100%;
+  margin: 0;
+}
+
+.editorOptions > summary,
+.csvTools > summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+
+.editorOptions[open],
+.csvTools[open] {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 0 12px 12px;
 }

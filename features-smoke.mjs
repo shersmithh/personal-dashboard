@@ -36,6 +36,20 @@ try {
     .getByText(/Daily briefing/)
     .first()
     .waitFor();
+  await click("Add your first task");
+  await p.getByLabel("Due date").waitFor();
+  const subtasks = p.getByLabel("Subtasks · one per line");
+  assert.equal(await subtasks.isVisible(), false);
+  await click("More options");
+  await subtasks.fill("Pick up supplies");
+  await click("More options");
+  await p.getByLabel("title", { exact: true }).fill("Plan weekend");
+  await click("Save Task");
+  await p.locator("dialog").waitFor({ state: "detached" });
+  await click("Plan weekend");
+  await click("More options");
+  assert.equal(await subtasks.inputValue(), "Pick up supplies");
+  await p.keyboard.press("Escape");
   await p.locator(".askOS button").first().click();
   await p.locator(".unified summary").first().click();
   await p.locator(".shareOptions").getByText("Finance").click();
@@ -57,7 +71,7 @@ try {
     await p
       .getByText(
         {
-          Records: "Export CSV",
+          Records: "CSV tools",
           Reports: "Spending breakdown",
           Summary: "Month-end forecast",
         }[label],
@@ -66,14 +80,32 @@ try {
       .first()
       .waitFor();
   }
+  await p.locator(".sectionSwitch").getByText("Records").click();
+  assert.equal(
+    await p.getByText("Export CSV", { exact: true }).isVisible(),
+    false,
+  );
+  await click("CSV tools");
+  await p.getByText("Export CSV", { exact: true }).waitFor();
+  await p.locator(".sectionSwitch").getByText("Summary").click();
   await click("Scan receipt");
   await p.getByLabel("Receipt photo").setInputFiles("public/aster-192.png");
   const amount = p.getByLabel("Amount", { exact: true });
   await amount.waitFor();
   assert.equal(await amount.inputValue(), "12.34");
   assert.ok(calls[2].photo.startsWith("/9j"));
-  p.on("dialog", (d) => d.accept());
+  const account = p.getByLabel("Account name");
+  assert.equal(await account.isVisible(), false);
+  await click("More options");
+  await account.fill("Checking");
+  let confirmations = 0;
+  p.on("dialog", async (dialog) => {
+    confirmations++;
+    await dialog.accept();
+  });
   await click("Save Expense");
+  await p.locator("dialog").waitFor({ state: "detached" });
+  assert.equal(confirmations, 0);
   await p.getByLabel("Menu", { exact: true }).click();
   await p.locator("aside").getByText("Settings", { exact: true }).click();
   await p.locator(".sectionSwitch").getByText("System").click();
