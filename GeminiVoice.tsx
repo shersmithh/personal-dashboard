@@ -1,5 +1,11 @@
 import { aiFetch } from "./usage";
-import { useRef, useState, useEffect } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  useImperativeHandle,
+  type Ref,
+} from "react";
 import { Mic } from "lucide-react";
 
 // Normalize Safari AAC and Chromium Opus recordings to 16 kHz mono PCM.
@@ -34,9 +40,9 @@ async function pcm(blob: Blob) {
 }
 export function GeminiVoice({
   append,
-  auto = false,
+  startRef,
 }: {
-  auto?: boolean;
+  startRef?: Ref<() => void>;
   append: (s: string) => void;
 }) {
   const [phase, setPhase] = useState("idle"),
@@ -55,6 +61,13 @@ export function GeminiVoice({
     notify("");
   }
   async function start() {
+    if (current.current) return;
+    if (!navigator.onLine) {
+      notify(
+        "Cloud transcription needs a connection. Try keyboard dictation or type a command.",
+      );
+      return;
+    }
     if (
       !window.MediaRecorder ||
       !navigator.mediaDevices?.getUserMedia ||
@@ -84,7 +97,6 @@ export function GeminiVoice({
       stop.current = () => {
         if (recorder.state === "recording") {
           recorder.stop();
-          release();
           setPhase("sending");
         }
       };
@@ -125,7 +137,10 @@ export function GeminiVoice({
           const data = await response.json();
           if (signal.aborted) return;
           if (!response.ok || !data.output) {
-            notify(data.error || "No speech detected.");
+            notify(
+              data.error ||
+                "Transcription failed. Try browser or keyboard dictation.",
+            );
             return;
           }
           latest.current(data.output);
@@ -146,17 +161,18 @@ export function GeminiVoice({
       };
       recorder.start();
       setPhase("recording");
-    } catch {
+    } catch (error) {
       if (!signal.aborted) {
         cancel();
-        notify("Allow microphone access or use keyboard dictation.");
+        notify(
+          error instanceof DOMException && error.name === "NotAllowedError"
+            ? "Microphone access was denied. Allow it in Safari website settings or use keyboard dictation."
+            : "Could not start recording. Try browser or keyboard dictation.",
+        );
       }
     }
   }
-  const startOnce = useRef(start);
-  useEffect(() => {
-    if (auto && navigator.onLine) void startOnce.current();
-  }, [auto]);
+  useImperativeHandle(startRef, () => () => void start());
   return (
     <div className="geminiVoice">
       <button
@@ -171,7 +187,7 @@ export function GeminiVoice({
             ? "Transcribing…"
             : phase === "permission"
               ? "Opening mic…"
-              : "Gemini Transcribe"}
+              : "Record with Gemini"}
       </button>
       {phase !== "idle" && (
         <button type="button" onClick={cancel}>

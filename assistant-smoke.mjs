@@ -13,10 +13,34 @@ try {
     viewport: { width: 390, height: 844 },
     serviceWorkers: "block",
   });
-  p.setDefaultTimeout(5000);
+  p.setDefaultTimeout(6000);
+  await p.addInitScript(() => {
+    window.SpeechRecognition = class {
+      start() {
+        setTimeout(() => {
+          this.onresult({
+            results: [
+              [
+                {
+                  transcript:
+                    "I paid 42 dollars for groceries at Target yesterday",
+                },
+              ],
+            ],
+          });
+          this.onend();
+        }, 50);
+      }
+      abort() {}
+    };
+  });
   const requests = [];
   let changes = [
-    { kind: "Expense", ref: null, values: { title: "Lunch", amount: "25" } },
+    {
+      kind: "Expense",
+      ref: null,
+      values: { title: "Corner Market", amount: "25", category: "Groceries" },
+    },
     { kind: "Task", ref: null, values: { title: "Call Sam" } },
     {
       kind: "Event",
@@ -48,6 +72,10 @@ try {
     ["transcribe", "assistant"],
   );
   assert.deepEqual(requests[1].context.rows, []);
+  await p
+    .locator(".unified")
+    .getByText("category · Groceries", { exact: true })
+    .waitFor();
   assert.equal(await p.locator(".prioritiesOS .box").count(), 0);
   p.on("dialog", (d) => d.accept());
   await click("Save reviewed changes (3)");
@@ -55,7 +83,7 @@ try {
   await p.reload();
   await p.locator(".askOS button").first().click();
   const send = async () => {
-    await p.getByLabel("Spoken command").fill("Change Lunch to 29");
+    await p.getByLabel("Spoken command").fill("Change Corner Market to 29");
     await click("Send to Nexus");
   };
   changes = [{ kind: "Expense", ref: 1, values: { amount: "29" } }];
@@ -72,7 +100,47 @@ try {
   );
   await click("Save reviewed changes (1)");
   await p.locator(".spendingOS").getByText("$29.00").waitFor();
-  console.log("Voice, review, persistence and scoped edits passed");
+  await p.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException("Not allowed", "NotAllowedError"));
+  });
+  await p.locator(".askOS").getByLabel("Voice command").click();
+  await p.getByText(/Microphone access was denied/).waitFor();
+  await click("Browser dictation");
+  await p.waitForFunction(() =>
+    document
+      .querySelector('[aria-label="Spoken command"]')
+      .value.includes("Target"),
+  );
+  await p.getByText(/Local draft · Expense · Target 42/).click();
+  assert.equal(
+    await p.getByLabel("category", { exact: true }).inputValue(),
+    "Groceries",
+  );
+  assert.equal(
+    await p.getByLabel("Amount", { exact: true }).inputValue(),
+    "42",
+  );
+  await p.getByLabel("Close", { exact: true }).click();
+  await p.evaluate(() => delete localStorage.asterSharing);
+  await p.locator(".askOS button").first().click();
+  changes = [
+    {
+      kind: "Expense",
+      ref: null,
+      values: { title: "CORNER MARKET", amount: "18" },
+    },
+  ];
+  await p.getByLabel("Spoken command").fill("I spent $18 at Corner Market");
+  await click("Send to Nexus");
+  await p
+    .locator(".unified")
+    .getByText("category · Groceries", { exact: true })
+    .waitFor();
+  assert.deepEqual(requests.at(-1).context.rows, []);
+  console.log(
+    "Voice, review, persistence, scoped edits, and merchant categorization passed",
+  );
 } finally {
   await browser.close();
 }

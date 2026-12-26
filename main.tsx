@@ -13,6 +13,7 @@ import { Dashboard, FinanceLab, Voice, reflow } from "./upgrades";
 import { X } from "lucide-react";
 import { Chart, Dialog } from "./components";
 import React, { useState, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import {
   Asterisk,
@@ -110,10 +111,20 @@ function App() {
     return () => query.removeEventListener("change", resize);
   }, []);
   const [spoken, speak] = useState("");
+  const startVoice = useRef<(() => void) | null>(null);
   function voiceCommand(text = "") {
-    speak(text);
-    panelSet(false);
-    open("Voice command");
+    const openVoice = () => {
+      speak(text);
+      panelSet(false);
+      open("Voice command");
+    };
+    if (import.meta.env.VITE_DEVICE_ONLY === "true" && !text) {
+      // Request the mic in the tap handler so mobile Safari retains the user gesture.
+      flushSync(openVoice);
+      startVoice.current?.();
+    } else {
+      openVoice();
+    }
   }
 
   const [tag, setTag] = useState("");
@@ -1921,7 +1932,7 @@ function App() {
             B("On-device commands");
           }}
           initial={spoken}
-          mic={modal === "Voice command"}
+          startVoice={startVoice}
           today={today}
           currency={p.currency || "USD"}
           pages={pages}

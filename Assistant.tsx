@@ -1,7 +1,9 @@
 import { aiFetch } from "./usage";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type Ref } from "react";
+import { BrowserVoice } from "./upgrades";
 import { GeminiVoice } from "./GeminiVoice";
 import { owner, proposals, snapshot } from "./assistantData";
+import { expenseCategory } from "./expense";
 import { plan } from "./commands";
 import type { Row } from "./model";
 
@@ -12,7 +14,7 @@ export function Assistant({
   currency,
   onDevice,
   initial,
-  mic,
+  startVoice,
   apply,
   edit,
   go,
@@ -24,7 +26,7 @@ export function Assistant({
   currency: string;
   onDevice: (text: string) => void;
   initial: string;
-  mic: boolean;
+  startVoice: Ref<() => void>;
   apply: (rows: Row[]) => Promise<void>;
   edit: (r: Row) => void;
   go: (s: string) => void;
@@ -113,6 +115,16 @@ export function Assistant({
           Object.keys(context.fields),
           today,
         );
+        for (const draft of parsed.drafts) {
+          if (draft.before || draft.after.kind !== "Expense") continue;
+          draft.after.category = expenseCategory(
+            draft.after,
+            records,
+            draft.after.body,
+          );
+          if (!draft.changes.includes("category"))
+            draft.changes.push("category");
+        }
         show(parsed);
         updateHistory((h) =>
           [
@@ -137,6 +149,14 @@ export function Assistant({
   }
   return (
     <div className="unified">
+      <GeminiVoice startRef={startVoice} append={(s) => void send(s)} />
+      <BrowserVoice
+        label="Browser dictation"
+        append={(s) => {
+          reset();
+          type(s);
+        }}
+      />
       <details>
         <summary>
           Share records · {shared.length ? shared.join(", ") : "Off"}
@@ -202,7 +222,7 @@ export function Assistant({
       )}
       <textarea
         aria-label="Spoken command"
-        placeholder="Ask a question or describe what to change…"
+        placeholder="Ask a question or dictate with your keyboard mic…"
         rows={3}
         value={text}
         onChange={(e) => {
@@ -229,11 +249,10 @@ export function Assistant({
           </button>
         )}
       </div>
-      <GeminiVoice auto={mic} append={(s) => void send(s)} />
       <small>
-        Voice sends audio, transcript and selected context to Google. Follow-ups
-        include the last three turns until you close this window. Changes
-        require review.
+        Gemini recording sends audio to Google and submits the transcript to
+        Nexus. Follow-ups include the last three turns until you close this
+        window. Changes require review.
       </small>
       <div role="status">
         {message || result?.answer}
@@ -287,7 +306,10 @@ export function Assistant({
             Local draft · {d.kind} · {d.title} {d.amount} · Review
           </button>
         ))}
-      <button onClick={() => onDevice(text)}>On-device commands</button>
+      <details>
+        <summary>Optional on-device tools</summary>
+        <button onClick={() => onDevice(text)}>On-device commands</button>
+      </details>
       {local.page && !result && (
         <button onClick={() => go(local.page!)}>Open {local.page}</button>
       )}

@@ -1,3 +1,4 @@
+import { expenseCategory } from "./expense";
 import { parse } from "chrono-node/en";
 import { day, fields, units, type Row } from "./model";
 
@@ -97,7 +98,7 @@ export function plan(
   const fail = (message: string) => ({ drafts: [], message });
   const command = raw
     .trim()
-    .replace(/^(?:hey )?aster[, ]+/i, "")
+    .replace(/^(?:hey )?(?:nexus|aster)[, ]+/i, "")
     .replace(/^please /i, "")
     .replace(/[.!?]+$/, "");
   const nav = command.match(
@@ -179,9 +180,19 @@ export function plan(
     /^(?:i )?(?:add|record|create|log|schedule|make|new)\s+(?:a |an |new )?/i,
     "",
   );
-  const expense = /^(?:i )?spent\b/i.test(spoken);
+  const expenseLead = /^(?:i )?(?:spent|paid)\s+/i;
+  const expense = expenseLead.test(spoken);
   const reminder = /^remind me\b/i.test(spoken);
-  const amount = number(spoken);
+  const purchase = spoken.replace(expenseLead, "");
+  const expenseAmount = expense
+    ? (purchase.match(
+        /^\s*[-+]?[$£€]?\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:dollars?|pounds?|euros?))?(?![\w./-])/i,
+      )?.[0] ??
+      purchase.match(
+        /(?:[$£€]\s*\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s+(?:dollars?|pounds?|euros?)\b)/i,
+      )?.[0])
+    : "";
+  const amount = expense ? number(expenseAmount || "") : number(spoken);
   const plain = spoken.replace(numberPattern, " ").replace(/\s+/g, " ").trim();
   const kind = expense
     ? "Expense"
@@ -205,10 +216,12 @@ export function plan(
     row.status = "Active";
     row.action = "Notify";
   }
-  let title = spoken.replace(/^(?:(?:i )?spent|remind me)\s*/i, "");
+  let title = spoken.replace(/^(?:(?:i )?(?:spent|paid)|remind me)\s*/i, "");
   if (keys(kind).includes("amount") && amount) {
     row.amount = amount;
-    title = title.replace(numberPattern, " ");
+    title = expense
+      ? purchase.replace(expenseAmount || "", " ")
+      : title.replace(numberPattern, " ");
   }
   if (keys(kind).includes("duration")) {
     const length = spoken.match(/(\d+)\s*(minutes?|mins?|hours?)\b/i);
@@ -241,7 +254,7 @@ export function plan(
     title = title.slice(0, -kind.length);
   title = title
     .trim()
-    .replace(/^(?:for|on|to|called|named)\s+/i, "")
+    .replace(/^(?:for|on|to|at|from|called|named)\s+/i, "")
     .replace(/\s+(?:on|at|due|for)$/i, "")
     .trim();
   if (kind === "Task") {
@@ -262,6 +275,27 @@ export function plan(
           : "Once";
   row.title = title ? capitalize(title) : kind;
   if (literal) row.body = title;
-  if (kind === "Expense" && title) row.category = row.title;
+  if (kind === "Expense") {
+    if (!amount || +amount <= 0 || !Number.isFinite(+amount))
+      return fail(
+        "Include a positive amount, such as “I spent 24 dollars at Target”.",
+      );
+    if (
+      /\b(?:and|then)\b.*(?:[$£€]\s*\d|\b\d+\s*(?:dollars?|pounds?|euros?)\b|\b(?:spent|paid|add|log|record)\b)/i.test(
+        title,
+      )
+    )
+      return fail(
+        "Review one expense at a time or send the whole request to Nexus.",
+      );
+    title = title.replace(/\s+for\s+(?=(?:at|from)\s)/i, " ");
+    row.title = title ? capitalize(title) : kind;
+    const parts = title.match(/^(.*?)\s+(?:at|from)\s+(.+)$/i);
+    if (parts) {
+      row.title = capitalize(parts[2]);
+      row.body = parts[1];
+    }
+    row.category = expenseCategory(row, records, row.body);
+  }
   return { drafts: [row], message: "Review new " + kind };
 }

@@ -425,7 +425,14 @@ export function Voice({ append }: { append: (s: string) => void }) {
     return <GeminiVoice append={append} />;
   return <BrowserVoice append={append} />;
 }
-function BrowserVoice({ append }: { append: (s: string) => void }) {
+export function BrowserVoice({
+  append,
+  label = "Dictate",
+}: {
+  append: (s: string) => void;
+  label?: string;
+}) {
+  const [error, report] = useState("");
   const [listening, set] = useState(false),
     ref = useRef<Speech | null>(null);
   useEffect(() => () => ref.current?.abort(), []);
@@ -441,42 +448,46 @@ function BrowserVoice({ append }: { append: (s: string) => void }) {
       </small>
     );
   return (
-    <button
-      type="button"
-      onClick={() => {
-        if (listening) {
-          ref.current?.abort();
-          set(false);
-          return;
-        }
-        if (
-          !confirm(
-            "Use your microphone? Your browser may send audio to its speech service. Review the transcript before sending.",
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          report("");
+          if (listening) {
+            ref.current?.abort();
+            set(false);
+            return;
+          }
+          if (
+            !confirm(
+              "Use your microphone? Your browser may send audio to its speech service. Review the transcript before sending.",
+            )
           )
-        )
-          return;
-        const speech = new Engine();
-        ref.current = speech;
-        speech.lang = "en-US";
-        speech.onresult = (e) => append(e.results[0][0].transcript);
-        speech.onend = () => set(false);
-        speech.onerror = (event: { error: string }) => {
-          if (event.error === "aborted") return;
-          set(false);
-          alert(
-            "Voice input failed. Check microphone access and browser support.",
-          );
-        };
-        try {
-          speech.start();
-          set(true);
-        } catch {
-          alert("Use the microphone on your keyboard instead.");
-        }
-      }}
-    >
-      <Mic />
-      {listening ? "Cancel recording" : "Dictate"}
-    </button>
+            return;
+          const speech = new Engine();
+          ref.current = speech;
+          speech.lang = "en-US";
+          speech.onresult = (e) => append(e.results[0][0].transcript);
+          speech.onend = () => set(false);
+          speech.onerror = (event: { error: string }) => {
+            if (event.error === "aborted") return;
+            set(false);
+            report(
+              "Browser dictation failed. Check microphone access or use your keyboard mic.",
+            );
+          };
+          try {
+            speech.start();
+            set(true);
+          } catch {
+            report("Use the microphone on your keyboard instead.");
+          }
+        }}
+      >
+        <Mic />
+        {listening ? "Cancel dictation" : label}
+      </button>
+      {error && <small role="status">{error}</small>}
+    </div>
   );
 }
