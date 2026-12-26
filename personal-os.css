@@ -284,3 +284,20 @@ button.osCard:hover {
 .askOS ellipse {
   stroke-width: 0.85;
 }
+.cloudGemma {
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+.cloudGemma summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.cloudGemma input {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.cloudGemma button {
+  margin: 4px;
+}

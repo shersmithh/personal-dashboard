@@ -1,3 +1,4 @@
+import { CloudGemma } from "./CloudGemma";
 import MobilePreview from "./MobilePreview";
 import { GemmaPanel } from "./GemmaPanel";
 import { plan, changeField } from "./commands";
@@ -2250,6 +2251,7 @@ function App() {
               value={promptText}
               onChange={(e) => promptSet(e.target.value)}
             />
+            <CloudGemma text={promptText} />
             <Voice
               append={(text) =>
                 promptSet((x) => [x, text].filter(Boolean).join(" "))
@@ -2281,7 +2283,7 @@ function App() {
             </div>
             <p>
               {localMode
-                ? "This summary uses local counts. Live AI requires a server workspace."
+                ? "This summary uses local counts. Use Gemma online above for cloud questions."
                 : "Choose a configured provider, model and record permissions."}
             </p>
             <button

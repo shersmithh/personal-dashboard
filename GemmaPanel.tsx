@@ -1,3 +1,4 @@
+import { CloudGemma } from "./CloudGemma";
 import { useState, useRef, useEffect } from "react";
 import { Sparkles } from "lucide-react";
 import { loadGemma, interpret } from "./gemma";
@@ -135,6 +136,7 @@ export function GemmaPanel({
           wait(false);
         }}
       />
+      {!busy && <CloudGemma text={text} review={show} />}
       {enabled && text.trim() && (
         <button className="primary" disabled={busy} onClick={() => run(text)}>
           Interpret with Gemma
