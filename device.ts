@@ -1,3 +1,4 @@
+import { uploadAttachments } from "./attachments";
 import type { State } from "./model";
 function connect() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -55,11 +56,15 @@ export async function enableOffline() {
 }
 
 export const cloud = import.meta.env.VITE_NEXUS_PRIVATE === "true";
+let splitStorage = false;
 export async function deviceData(next?: State): Promise<State> {
   if (!cloud) return legacyData(next);
-  const body = next ? JSON.stringify(next) : undefined;
+  const prepared = next && splitStorage ? await uploadAttachments(next) : next;
+  const body = prepared ? JSON.stringify(prepared) : undefined;
   if (body && new Blob([body]).size > 4200000)
-    throw Error("Workspace exceeds 4.2 MB. Reduce attachments before saving.");
+    throw Error(
+      "This save exceeds the 4.2 MB request limit. Reduce the import size or split it into smaller batches.",
+    );
   const res = await fetch("/api/workspace", {
     method: next ? "PUT" : "GET",
     headers: { "Content-Type": "application/json" },
@@ -73,7 +78,8 @@ export async function deviceData(next?: State): Promise<State> {
         : "Could not access Supabase. Check your connection and sign in again.",
     );
   const result = await res.json();
-  if (next) return { ...next, version: result.version };
+  if (prepared) return { ...prepared, version: result.version };
+  splitStorage = result.splitStorage === true;
   if (result.workspace) return result.workspace;
   const local = await legacyData().catch(() => null);
   if (

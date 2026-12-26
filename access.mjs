@@ -23,7 +23,7 @@ export function setCookie(name, token, seconds) {
   );
 }
 export class DatabaseError extends Error {}
-export async function rows(method, filters = {}, body) {
+export function supabaseConfig() {
   const base = process.env.SUPABASE_URL?.trim();
   const key = process.env.SUPABASE_SECRET_KEY?.trim();
   if (!base || !URL.canParse(base))
@@ -34,7 +34,11 @@ export async function rows(method, filters = {}, body) {
     throw new DatabaseError(
       "Set SUPABASE_SECRET_KEY in Vercel Production using the Supabase secret key.",
     );
-  const url = new URL("/rest/v1/nexus", base);
+  return { base, key };
+}
+export async function rows(method, filters = {}, body, resource = "nexus") {
+  const { base, key } = supabaseConfig();
+  const url = new URL("/rest/v1/" + resource, base);
   url.search = new URLSearchParams(filters);
   const res = await fetch(url, {
     method,
@@ -49,6 +53,7 @@ export async function rows(method, filters = {}, body) {
   if (res.status === 409 && method === "POST") return [];
   if (!res.ok) {
     const { code } = await res.json().catch(() => ({}));
+    if (resource.startsWith("rpc/") && code === "PGRST202") return undefined;
     if (code === "42501")
       throw new DatabaseError(
         "Supabase denied table access. Check the service_role grants in nexus.sql.",

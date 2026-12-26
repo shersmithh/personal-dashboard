@@ -1,3 +1,4 @@
+import { isStoredAttachment, portableBackup } from "./attachments";
 import { Access, TrustedDevices } from "./Access";
 import { KeelMark } from "./KeelMark";
 import { NoteEditor, tagsOf, checklist } from "./NoteEditor";
@@ -358,8 +359,8 @@ function App() {
     saving.current = true;
     try {
       const latest = current.current || data;
-      const next = { ...latest, ...change, version: latest.version };
-      if (localMode) next.version = (await deviceData(next)).version;
+      let next = { ...latest, ...change, version: latest.version };
+      if (localMode) next = await deviceData(next);
       else {
         const res = await api("data", next, "PUT");
         if (!res.ok)
@@ -1577,10 +1578,18 @@ function App() {
                 </>
               )}
               <button
-                onClick={() => {
-                  download("nexus.json", JSON.stringify(data));
-                  localStorage.asterExport = new Date().toLocaleString();
-                  toast("Backup export requested");
+                onClick={async () => {
+                  try {
+                    if (!data) return;
+                    const backup = await portableBackup(data);
+                    download("nexus.json", JSON.stringify(backup));
+                    localStorage.asterExport = new Date().toLocaleString();
+                    toast("Backup export requested");
+                  } catch {
+                    toast(
+                      "Could not export the workspace attachments. Try again.",
+                    );
+                  }
                 }}
               >
                 <Download />
@@ -2221,11 +2230,13 @@ function App() {
                 }}
               />
             </label>
-            {row.file?.startsWith("data:") && (
-              <a download={row.filename} href={row.file}>
-                Download {row.filename}
-              </a>
-            )}
+            {row.file &&
+              (row.file.startsWith("data:") ||
+                isStoredAttachment(row.file)) && (
+                <a download={row.filename} href={row.file}>
+                  Download {row.filename}
+                </a>
+              )}
           </>
         )}
         {row.url && /^https?:\/\//i.test(row.url) && (

@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 const app = express();
 app.use(express.json());
 const db = new Map();
+app.post("/rest/v1/rpc/:name", (_req, res) =>
+  res.status(404).json({ code: "PGRST202" }),
+);
 app.all("/rest/v1/nexus", (req, res) => {
   if (req.headers.apikey !== "test") return res.sendStatus(403);
   if (req.method === "POST") {

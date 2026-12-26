@@ -1,3 +1,4 @@
+import { isStoredAttachment } from "./attachments";
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import Markdown from "react-markdown";
 import {
@@ -41,7 +42,7 @@ export function checklist(r: Row) {
 type Attachment = { name: string; data: string };
 function attachments(r: Row): Attachment[] {
   if (!r.file) return [];
-  if (r.file.startsWith("data:"))
+  if (r.file.startsWith("data:") || isStoredAttachment(r.file))
     return [{ name: r.filename || "Attachment", data: r.file }];
   try {
     const files = JSON.parse(r.file);
@@ -51,7 +52,7 @@ function attachments(r: Row): Attachment[] {
         (f) =>
           typeof f?.name === "string" &&
           typeof f.data === "string" &&
-          f.data.startsWith("data:"),
+          (f.data.startsWith("data:") || isStoredAttachment(f.data)),
       )
     )
       return files;
