@@ -233,3 +233,21 @@ h1 {
     aspect-ratio: 2.22;
   }
 }
+
+.jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #a6cbff;
+  margin-top: 8px;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+.set-title {
+  grid-column: 1 / -1;
+  margin: 18px 0 0;
+  color: #f2f4f8;
+  font-size: 21px;
+  letter-spacing: -0.025em;
+  scroll-margin-top: 18px;
+}

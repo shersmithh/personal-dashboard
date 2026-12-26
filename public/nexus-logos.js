@@ -136,6 +136,131 @@ const concepts = [
       fill("M50 12 84 33H50L16 33z");
     },
   },
+  {
+    name: "Weave",
+    note: "Two bands threaded together",
+    surface: "#121e2d",
+    halo: "#223c62",
+    blue: "#7aaeff",
+    light: "#d5e6ff",
+    draw({ line }) {
+      line("M20 59V43c0-13 17-21 27-10l23 24c5 5 11 2 11-5V32", 9);
+      line("M81 42v15c0 14-17 22-29 10L30 43c-5-5-10-2-10 5v20", 9, true);
+      line("M38 23h14 M48 77h14", 5);
+    },
+  },
+  {
+    name: "Glyph",
+    note: "An N drawn in one rounded stroke",
+    surface: "#171826",
+    halo: "#313253",
+    blue: "#9899ff",
+    light: "#e8e5ff",
+    draw({ line, dot }) {
+      line("M24 73V36c0-9 9-13 16-6l23 35c5 7 14 4 14-5V25", 10);
+      dot(77, 25, 5, true);
+    },
+  },
+  {
+    name: "Citadel",
+    note: "Three pillars and a stepped roof",
+    surface: "#141c27",
+    halo: "#263a51",
+    blue: "#78ace8",
+    light: "#dbedff",
+    draw({ fill }) {
+      fill("M14 42l19-9v44H14z M67 33l19 9v35H67z");
+      fill("M38 30l12-6 12 6v47H38z", true);
+    },
+  },
+  {
+    name: "Prism",
+    note: "Three faces of a triangular prism",
+    surface: "#181827",
+    halo: "#333254",
+    blue: "#a1a5ff",
+    light: "#eae7ff",
+    draw({ ctx, fill }) {
+      fill("M51 13 89 77 51 61 12 77z");
+      fill("M51 13v48L12 77z", true);
+      ctx.fillStyle = "#6c73d4";
+      ctx.fill(new Path2D("M12 77 51 61 89 77 51 88z"));
+    },
+  },
+  {
+    name: "Passage",
+    note: "An arch with a clear path through",
+    surface: "#101f25",
+    halo: "#23454b",
+    blue: "#70d4d2",
+    light: "#d7fffa",
+    draw({ line }) {
+      line("M18 76V47a32 32 0 0 1 64 0v29", 8);
+      line("M36 76V48a14 14 0 0 1 28 0v28", 8, true);
+      line("M47 79h6", 5);
+    },
+  },
+  {
+    name: "Mosaic",
+    note: "Four tiles form a single mark",
+    surface: "#112026",
+    halo: "#23414f",
+    blue: "#72c7ef",
+    light: "#d7f4ff",
+    draw({ fill }) {
+      fill("M18 21h27v27H18z M55 52h27v27H55z");
+      fill("M55 21h27v27H55V34z M18 66l13-14h14v27H18z", true);
+    },
+  },
+  {
+    name: "Latitude",
+    note: "A globe drawn in horizontal bands",
+    surface: "#151928",
+    halo: "#2a3859",
+    blue: "#85b5ff",
+    light: "#e0eeff",
+    draw({ line }) {
+      line("M39 19h22 M25 33h50 M24 67h52 M39 81h22", 7);
+      line("M15 50h70", 8, true);
+    },
+  },
+  {
+    name: "Waypoint",
+    note: "A right turn and a starting point",
+    surface: "#12202b",
+    halo: "#223c58",
+    blue: "#65baff",
+    light: "#d6f1ff",
+    draw({ line, dot }) {
+      line("M25 65V48a15 15 0 0 1 15-15h37", 8);
+      line("M62 18l16 15-16 15", 8, true);
+      dot(25, 77, 9, true);
+    },
+  },
+  {
+    name: "Crown",
+    note: "A pair of peaks over a straight base",
+    surface: "#1b1827",
+    halo: "#3a2f4d",
+    blue: "#b49cf6",
+    light: "#f1e7ff",
+    draw({ fill }) {
+      fill("M13 69 34 31l15 22 16-31 22 47H73L64 45 51 69z", true);
+      fill("M13 69h74v10H13z");
+    },
+  },
+  {
+    name: "Eclipse",
+    note: "A crescent around an offset disc",
+    surface: "#141a2b",
+    halo: "#292e58",
+    blue: "#8e9fff",
+    light: "#e6eaff",
+    draw({ fill, dot }) {
+      fill("M63 16A36 36 0 1 0 84 65 34 34 0 1 1 63 16z");
+      dot(63, 43, 19, true);
+    },
+  },
 ];
 
 function paint(canvas, concept) {
@@ -181,12 +306,14 @@ const toggle = document.querySelector("#shortlist");
 const count = document.querySelector("#shortlist-count");
 const selection = document.querySelector("#selection");
 const empty = document.querySelector("#empty");
+const newConcepts = document.querySelector("#new-concepts");
 let shortlistedOnly = false;
 
 const cards = concepts.map((concept, index) => {
   const number = index + 1;
   const label = String(number).padStart(2, "0") + " · " + concept.name;
   const card = template.content.firstElementChild.cloneNode(true);
+  card.id = "concept-" + number;
   card.style.setProperty("--surface", concept.surface);
   card.style.setProperty("--halo", concept.halo);
   card.querySelector("h2").textContent = label;
@@ -205,6 +332,7 @@ const cards = concepts.map((concept, index) => {
     refresh();
     if (card.hidden) toggle.focus();
   });
+  if (number === 11) gallery.append(newConcepts);
   gallery.append(card);
   return { card, star, number };
 });
@@ -223,10 +351,18 @@ function refresh() {
   selection.textContent =
     "Shortlisted " + [...favorites].sort((a, b) => a - b).join(", ");
   empty.hidden = !shortlistedOnly || favorites.size > 0;
+  newConcepts.hidden = shortlistedOnly;
 }
 
 toggle.addEventListener("click", () => {
   shortlistedOnly = !shortlistedOnly;
   refresh();
 });
+document.querySelector(".jump").addEventListener("click", () => {
+  shortlistedOnly = false;
+  refresh();
+});
 refresh();
+if (location.hash === "#new-concepts") {
+  requestAnimationFrame(() => newConcepts.scrollIntoView());
+}
