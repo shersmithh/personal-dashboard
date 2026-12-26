@@ -908,17 +908,6 @@ a {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.brainTabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  border-bottom: 1px solid var(--edge);
-  padding-bottom: 14px;
-  color: var(--dim);
-}
-.brainTabs button {
-  font-size: 13px;
-}
 @media (max-width: 740px) {
   .content {
     padding-bottom: calc(94px + env(safe-area-inset-bottom));
@@ -983,13 +972,7 @@ dialog summary svg {
   }
 }
 
-.brainPicker {
-  display: none;
-}
 @media (max-width: 740px) {
-  .brainTabs {
-    display: none;
-  }
   .top button,
   aside nav button,
   .recordTools > *,
@@ -999,17 +982,6 @@ dialog summary svg {
   .top button {
     min-width: 44px;
     justify-content: center;
-  }
-  .brainPicker {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--dim);
-    margin-top: 12px;
-  }
-  .brainPicker select {
-    flex: 1;
-    min-height: 44px;
   }
   .recordTools {
     display: grid;
@@ -1136,4 +1108,59 @@ dialog summary svg {
   .phoneHome .tag {
     display: none;
   }
+}
+
+.noteFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+.noteFilters input {
+  flex: 1 1 250px;
+  min-width: 0;
+}
+.noteFilters select {
+  max-width: 100%;
+  flex: 1 1 120px;
+}
+.noteFilters button {
+  min-height: 44px;
+  border: 1px solid var(--edge);
+}
+.noteFilters button[aria-pressed="true"],
+.noteRow svg {
+  color: var(--accent);
+}
+.noteShelf article {
+  padding: 0;
+  overflow: hidden;
+}
+.noteRow {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  justify-content: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 17px 18px;
+  gap: 6px;
+  border-radius: 0;
+}
+.noteRow + .noteRow {
+  border-top: 1px solid var(--edge);
+}
+.noteRow strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.noteRow svg {
+  height: 15px;
+  margin-right: 7px;
+}
+.noteRow span,
+.noteRow small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--dim);
 }

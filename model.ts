@@ -5,28 +5,42 @@ export type State = {
   chat: { role: string; text: string }[];
   version: number;
 };
-export const brainSections: Record<string, string[]> = {
-  Notes: ["Note", "Study note", "Idea"],
-  Journal: ["Journal", "Reflection"],
-  Library: ["Bookmark", "Article", "Resource"],
-  Books: ["Book"],
-  Courses: ["Course", "Study", "Roadmap"],
-  Skills: ["Skill", "Learning goal"],
-  Flashcards: ["Flashcard"],
-  Documents: ["Document", "Personal file"],
-};
+// Existing entries keep their original fields and editor, including attachments.
+export const noteKinds = [
+  "Note",
+  "Notes",
+  "Study note",
+  "Idea",
+  "Journal",
+  "Reflection",
+  "Bookmark",
+  "Article",
+  "Resource",
+  "Book",
+  "Course",
+  "Study",
+  "Roadmap",
+  "Skill",
+  "Learning goal",
+  "Flashcard",
+  "Document",
+  "Personal file",
+];
 export function navigationPrefs(p: Row): Row {
   const rename = (x: string) =>
     x === "Health"
       ? "Health & Fitness"
-      : ["Knowledge", "Learning"].includes(x)
-        ? "Second Brain"
+      : ["Knowledge", "Learning", "Second Brain"].includes(x)
+        ? "Notes"
         : x;
   const hidden = list(p.hidden);
   if (!p.goalsVisibilitySet) hidden.push("Goals & Habits");
   const merged = hidden.includes("Knowledge") && hidden.includes("Learning");
   return {
     ...p,
+    custom: list(p.custom)
+      .filter((x) => x !== "Notes")
+      .join("|"),
     order: [...new Set(list(p.order).map(rename))].join("|"),
     hidden: [
       ...new Set(
@@ -74,7 +88,7 @@ export const modules: Record<string, string[]> = {
     "Bucket list",
     "Aspiration",
   ],
-  "Second Brain": Object.values(brainSections).flat(),
+  Notes: ["Note"],
   Automations: ["Rule"],
 };
 export const widgets = [
@@ -144,7 +158,7 @@ export const fields: Row = {
   Debt: "amount",
   Bill: "amount repeat time",
   Subscription: "amount repeat time",
-  Note: "folder tags link",
+  Note: "folder tags link file subtasks",
   Bookmark: "url folder tags",
   Article: "url folder tags",
   Document: "file folder tags",

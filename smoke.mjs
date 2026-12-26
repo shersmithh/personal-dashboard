@@ -50,9 +50,15 @@ try {
   await page.locator(".prioritiesOS").getByLabel("View priorities").click();
   await page.getByText("Read review").waitFor();
   await page.getByLabel("Menu", { exact: true }).click();
-  await page.locator("aside").getByText("Second Brain").click();
-  await page.locator(".brainPicker select").selectOption({ index: 1 });
-  assert.equal(await page.locator(".brainTabs").isVisible(), false);
+  await page.locator("aside").getByText("Notes").click();
+  await click("New Note");
+  await page.getByLabel("title", { exact: true }).fill("Packing list");
+  await page.getByLabel("folder", { exact: true }).fill("Trips");
+  await page.getByTitle("Pin note").click();
+  await click("Save Note");
+  await click("Pinned");
+  await page.getByLabel("Notes folder").selectOption("Trips");
+  await page.locator(".noteRow").filter({ hasText: "Packing list" }).waitFor();
   await page.getByLabel("Menu", { exact: true }).click();
   await page.locator("aside").getByText("Overview").click();
   await page.context().setOffline(false);
@@ -73,7 +79,7 @@ try {
     "Finance",
     "Productivity",
     "Calendar",
-    "Second Brain",
+    "Notes",
     "Analytics",
     "Automations",
     "Integrations",

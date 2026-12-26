@@ -55,7 +55,7 @@ import {
   at,
   uid,
   modules,
-  brainSections,
+  noteKinds,
   navigationPrefs,
   widgets,
   occurs,
@@ -75,7 +75,7 @@ const icons: Record<string, typeof Asterisk> = {
   Productivity: SquareCheckBig,
   Calendar: CalendarDays,
   "Goals & Habits": Target,
-  "Second Brain": BookOpen,
+  Notes: BookOpen,
   Analytics: ChartNoAxesCombined,
   Automations: Workflow,
   Integrations: Blocks,
@@ -113,7 +113,8 @@ function App() {
     open("Voice command");
   }
 
-  const [section, changeSection] = useState("All");
+  const [folder, setFolder] = useState("");
+  const [pinned, setPinned] = useState(false);
   const [panel, panelSet] = useState(false),
     [promptText, promptSet] = useState("");
   const current = useRef<State | undefined>(undefined);
@@ -220,14 +221,15 @@ function App() {
   const kinds = [...new Set(Object.values(cats).flat())];
   const goalsHidden = list(p.hidden).includes("Goals & Habits");
   const visibleKind = (kind: string) =>
-    kinds.includes(kind) &&
+    (kinds.includes(kind) || noteKinds.includes(kind)) &&
     (!goalsHidden || !modules["Goals & Habits"].includes(kind));
   const activeKinds = kinds.filter(visibleKind);
   const rows = (k: string) => records.filter((r) => r.kind === k);
   const go = (x: string) => {
     if (mobile || phone) window.scrollTo(0, 0);
     draftSet({});
-    changeSection("All");
+    setFolder("");
+    setPinned(false);
     G(x);
     B("");
     Q("");
@@ -259,6 +261,9 @@ function App() {
   const create = (k: string, d = today) => {
     R({
       kind: k,
+      ...(k === "Note" && page === "Notes"
+        ? { folder, favorite: pinned ? "yes" : "" }
+        : {}),
       title: "",
       date: d,
       priority: "Medium",
@@ -667,7 +672,7 @@ function App() {
         "Finance",
         "Goals & Habits",
         "Goals & Habits",
-        "Second Brain",
+        "Notes",
         "Productivity",
         "Analytics",
         "Analytics",
@@ -690,7 +695,7 @@ function App() {
       records.filter((r) => modules.Finance.includes(r.kind)),
       habits,
       rows("Goal"),
-      rows("Note"),
+      records.filter((r) => noteKinds.includes(r.kind)),
       rows("Reminder").filter((r) => !done(r)),
       records,
       records.filter((r) => visibleKind(r.kind)),
@@ -805,10 +810,7 @@ function App() {
     );
   }
 
-  const types =
-    page === "Second Brain" && section !== "All"
-      ? brainSections[section]
-      : cats[page];
+  const types = cats[page];
   const filtered = records.filter(
     (r) =>
       types?.includes(r.kind) &&
@@ -838,7 +840,9 @@ function App() {
       autoFocus={!!modal}
       aria-label="Search records"
       type="search"
-      placeholder="Search records…"
+      placeholder={
+        page === "Notes" && !modal ? "Search notes…" : "Search records…"
+      }
       value={query}
       onChange={(e) => Q(e.target.value)}
     />
@@ -1063,44 +1067,90 @@ function App() {
       </article>
     );
   }
-  function selectSection(tab: string) {
-    changeSection(tab);
-    V("List");
-    K("All");
-    Q("");
-  }
   function workspace() {
-    return (
-      <>
-        {page === "Second Brain" && (
-          <>
-            <div className="brainPicker">
-              Sections
-              {options(
-                section,
-                ["All", ...Object.keys(brainSections)],
-                selectSection,
-                "Second Brain sections",
-              )}
-            </div>
-            <div
-              role="group"
-              aria-label="Second Brain sections"
-              className="brainTabs"
-            >
-              {["All", ...Object.keys(brainSections)].map((tab) => (
+    if (page === "Notes") {
+      const notes = records.filter((r) => noteKinds.includes(r.kind));
+      const folders = [
+        ...new Set([...notes.map((r) => r.folder), folder].filter(Boolean)),
+      ].sort();
+      const shown = notes
+        .filter(
+          (r) =>
+            matches(r) &&
+            (!folder || r.folder === folder) &&
+            (!pinned || r.favorite === "yes"),
+        )
+        .sort(
+          (a, b) =>
+            Number(b.favorite === "yes") - Number(a.favorite === "yes") ||
+            (b.updated || b.date).localeCompare(a.updated || a.date),
+        );
+      return (
+        <div className="noteShelf">
+          <div className="noteFilters">
+            {search}
+            <button aria-pressed={pinned} onClick={() => setPinned(!pinned)}>
+              <Star fill={pinned ? "currentColor" : "none"} />
+              Pinned
+            </button>
+            {folders.length > 0 && (
+              <select
+                aria-label="Notes folder"
+                value={folder}
+                onChange={(e) => setFolder(e.target.value)}
+              >
+                <option value="">All folders</option>
+                {folders.map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </select>
+            )}
+          </div>
+          <article>
+            {shown.map((r) => (
+              <button key={r.id} className="noteRow" onClick={() => edit(r)}>
+                <strong>
+                  {r.favorite === "yes" && <Star fill="currentColor" />}
+                  {r.title}
+                </strong>
+                {r.body && <span>{r.body}</span>}
+                <small>
+                  {[
+                    fmt(r.date),
+                    r.folder,
+                    r.tags,
+                    r.filename,
+                    r.kind !== "Note" && r.kind,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              </button>
+            ))}
+            {!shown.length &&
+              (notes.length ? (
                 <button
-                  key={tab}
-                  aria-pressed={section === tab}
-                  className={section === tab ? "active" : ""}
-                  onClick={() => selectSection(tab)}
+                  className="empty"
+                  onClick={() => {
+                    setPinned(false);
+                    setFolder("");
+                    Q("");
+                  }}
                 >
-                  {tab}
+                  No matching notes · Clear filters
+                </button>
+              ) : (
+                <button className="empty" onClick={() => create("Note")}>
+                  <Plus />
+                  Create your first note
                 </button>
               ))}
-            </div>
-          </>
-        )}
+          </article>
+        </div>
+      );
+    }
+    return (
+      <>
         <div className="tools recordTools">
           {search}
           {options(kind, ["All", ...types], K)}
@@ -1241,11 +1291,6 @@ function App() {
             })}
           </article>
         )}
-        {page === "Second Brain" && section === "Journal" && (
-          <button onClick={() => V(view === "Timeline" ? "List" : "Timeline")}>
-            {view === "Timeline" ? "Recent entries" : "Journal timeline"}
-          </button>
-        )}
         {page === "Automations" && (
           <article>
             <h3>Run history</h3>
@@ -1260,13 +1305,7 @@ function App() {
                 : "No scheduled runs yet."}
           </article>
         )}
-        {view === "Timeline" ? (
-          <article>
-            {[...filtered]
-              .sort((a, b) => b.date.localeCompare(a.date))
-              .map(item)}
-          </article>
-        ) : view === "Focus" ? (
+        {view === "Focus" ? (
           focus()
         ) : view === "Board" ? (
           <div className="board">
@@ -1444,16 +1483,20 @@ function App() {
                   confirm(
                     x === "Calendar"
                       ? "Delete events, appointments, birthdays and time blocks?"
-                      : "Delete all " + x + " records?",
+                      : x === "Notes"
+                        ? "Delete all notes, including previous Second Brain entries and attachments?"
+                        : "Delete all " + x + " records?",
                   )
                 )
                   save({
                     records: records.filter(
                       (r) =>
                         !(
-                          x === "Calendar"
-                            ? ["Event", "Appointment", "Block", "Birthday"]
-                            : cats[x]
+                          x === "Notes"
+                            ? noteKinds
+                            : x === "Calendar"
+                              ? ["Event", "Appointment", "Block", "Birthday"]
+                              : cats[x]
                         ).includes(r.kind),
                     ),
                   });
@@ -1891,7 +1934,10 @@ function App() {
       cost: "Total cost basis",
       contribution: "Monthly contribution",
       progress: "Progress %",
-      subtasks: "Subtasks · one per line",
+      subtasks:
+        k === "Note"
+          ? "Checklist · one item per line"
+          : "Subtasks · one per line",
     };
     const input = (key: string) => {
       const numeric = [
@@ -2084,7 +2130,8 @@ function App() {
         <footer>
           <button
             type="button"
-            title="Favorite"
+            title={k === "Note" ? "Pin note" : "Favorite"}
+            aria-pressed={row.favorite === "yes"}
             onClick={() =>
               patch("favorite", row.favorite === "yes" ? "" : "yes")
             }
