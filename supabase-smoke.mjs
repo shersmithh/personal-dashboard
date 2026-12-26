@@ -8,6 +8,7 @@ app.all("/rest/v1/nexus", (req, res) => {
   if (req.headers.apikey !== "test") return res.sendStatus(403);
   if (req.method === "POST") {
     if (db.has(req.body.id)) return res.sendStatus(409);
+    req.body.revision ??= 0;
     db.set(req.body.id, req.body);
     return res.json([req.body]);
   }
@@ -45,23 +46,27 @@ const browser = await chromium.launch({
   args: ["--no-sandbox"],
 });
 try {
-  const p = await browser.newPage({
-    serviceWorkers: "block",
-    viewport: { width: 390, height: 844 },
-  });
-  p.setDefaultTimeout(5000);
-  const c = await p.context().newCDPSession(p);
-  await c.send("WebAuthn.enable");
-  await c.send("WebAuthn.addVirtualAuthenticator", {
-    options: {
-      protocol: "ctap2",
-      transport: "internal",
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
+  async function device() {
+    const p = await browser.newPage({
+      serviceWorkers: "block",
+      viewport: { width: 390, height: 844 },
+    });
+    p.setDefaultTimeout(5000);
+    const c = await p.context().newCDPSession(p);
+    await c.send("WebAuthn.enable");
+    await c.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        protocol: "ctap2",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    });
+    return p;
+  }
+  const p = await device();
   await p.route("**/api/access", (route) =>
     route.fulfill({ status: 503, json: { error: "Supabase unavailable" } }),
   );
@@ -123,8 +128,42 @@ try {
     await btn("Sign out");
     await btn("Sign in with passkey");
     await p.locator(".osGrid").waitFor();
-    const sessions = [...db.values()].filter((r) =>
-      r.id.startsWith("session-"),
+    const phone = await device();
+    await phone.goto(root);
+    const tap = (name) =>
+      phone.getByRole("button", { name, exact: true }).click();
+    await tap("Add this device with setup code");
+    await phone.getByLabel("Owner setup code").fill("invalid");
+    await tap("Create passkey on this device");
+    await phone.getByText("Check your setup code.").waitFor();
+    await phone
+      .getByLabel("Owner setup code")
+      .fill(process.env.NEXUS_SETUP_CODE);
+    await tap("Create passkey on this device");
+    await phone.locator(".osGrid").waitFor();
+    await tap("Menu");
+    await phone.locator("aside").getByText("Settings").click();
+    await tap("System");
+    await tap("Sign out");
+    await tap("Sign in with passkey");
+    await phone.locator(".osGrid").waitFor();
+    await p.reload();
+    await p.locator(".osGrid").waitFor();
+    await btn("Menu");
+    await p.locator("aside").getByText("Settings").click();
+    await btn("System");
+    await btn("Remove passkey");
+    await p.getByText("Trusted devices").waitFor({ state: "hidden" });
+    await p.locator(".osGrid").waitFor();
+    assert.equal(
+      (await phone.request.get(root + "/api/workspace")).status(),
+      401,
+    );
+    assert.equal((await p.request.get(root + "/api/workspace")).status(), 200);
+    const sessions = [...db.values()].filter(
+      (r) =>
+        r.id.startsWith("session-") &&
+        r.payload.keyId === db.get("nexus:owner").payload.keys[0].id,
     );
     assert.equal(sessions.length, 1);
     assert.ok(Math.abs(sessions[0].expires - Date.now() - 7776000000) < 30000);

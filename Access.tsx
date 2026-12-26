@@ -10,12 +10,19 @@ import {
   startRegistration,
 } from "@simplewebauthn/browser";
 import { KeelMark } from "./KeelMark";
-type Device = { id: string; expires: number; current: boolean; name: string };
+type Device = {
+  key: string;
+  id: string;
+  expires: number;
+  current: boolean;
+  name: string;
+};
 type State = {
   mode: "public" | "trusted" | "register" | "login";
   devices?: Device[];
+  passkeys?: { name: string; id: string; created?: number }[];
 };
-const Devices = createContext<Device[]>([]);
+const Devices = createContext<State | null>(null);
 async function request(action: string, body: object = {}) {
   const res = await fetch("/api/access", {
     method: action === "status" ? "GET" : "POST",
@@ -35,7 +42,7 @@ async function request(action: string, body: object = {}) {
   return data;
 }
 export function TrustedDevices() {
-  const devices = useContext(Devices);
+  const { devices = [], passkeys = [] } = useContext(Devices) ?? {};
   const [error, report] = useState("");
   if (!devices.length) return null;
   return (
@@ -63,11 +70,46 @@ export function TrustedDevices() {
           </button>
         </div>
       ))}
+      <h3>Passkeys</h3>
+      {passkeys.map((k) => (
+        <div className="line" key={k.id}>
+          <p className="grow">
+            {k.name}
+            <br />
+            <small>
+              {k.created
+                ? new Date(k.created).toLocaleString()
+                : "Original passkey"}
+            </small>
+          </p>
+          {devices.some((d) => d.current && d.key === k.id) ? (
+            <small>In use</small>
+          ) : (
+            <button
+              onClick={async () => {
+                if (
+                  !confirm("Remove this passkey and end all sessions using it?")
+                )
+                  return;
+                try {
+                  await request("removeKey", { id: k.id });
+                  location.reload();
+                } catch {
+                  report("Could not remove passkey. Refresh and try again.");
+                }
+              }}
+            >
+              Remove passkey
+            </button>
+          )}
+        </div>
+      ))}
       {error && <p role="alert">{error}</p>}
     </article>
   );
 }
 export function Access({ children }: { children: ReactNode }) {
+  const [enroll, toggle] = useState(false);
   const [attempt, retry] = useState(0);
   const [state, set] = useState<State>(),
     [code, input] = useState(""),
@@ -118,20 +160,19 @@ export function Access({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, [expires]);
   if (state?.mode === "trusted" && expires && expires > Date.now())
-    return (
-      <Devices.Provider value={state.devices!}>{children}</Devices.Provider>
-    );
-  const register = state?.mode === "register";
+    return <Devices.Provider value={state}>{children}</Devices.Provider>;
+  const register = enroll || state?.mode === "register";
   async function signIn() {
     wait(true);
     report("");
     try {
-      const { mode, options } = await request("begin", { code });
-      if (mode !== state?.mode) throw Error("Reload to refresh sign-in.");
+      const { mode, options } = await request("begin", { code, enroll });
+      if (mode !== (register ? "register" : "login"))
+        throw Error("Reload to refresh sign-in.");
       const response = register
         ? await startRegistration({ optionsJSON: options })
         : await startAuthentication({ optionsJSON: options });
-      await request("finish", { response, code });
+      await request("finish", { response, code, enroll });
       location.reload();
     } catch (e) {
       report(e instanceof Error ? e.message : "Try again.");
@@ -162,9 +203,23 @@ export function Access({ children }: { children: ReactNode }) {
               {busy
                 ? "Verifying…"
                 : register
-                  ? "Create owner passkey"
+                  ? enroll
+                    ? "Create passkey on this device"
+                    : "Create owner passkey"
                   : "Sign in with passkey"}
             </button>
+            {state.mode === "login" && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  toggle(!enroll);
+                  input("");
+                  report("");
+                }}
+              >
+                {enroll ? "Back to sign in" : "Add this device with setup code"}
+              </button>
+            )}
           </>
         ) : error ? (
           <button

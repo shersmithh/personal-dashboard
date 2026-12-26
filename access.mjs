@@ -71,7 +71,20 @@ export async function insert(id, payload, seconds) {
   const expires = seconds ? Date.now() + seconds * 1000 : null;
   return (await rows("POST", {}, { id, payload, expires })).length === 1;
 }
-export async function session(req) {
+export const owner = "nexus:owner";
+export async function registry() {
+  const [row] = await rows("GET", { id: "eq." + owner });
+  const keys = row
+    ? (row.payload.keys ?? [
+        { ...row.payload, name: "Original device", legacy: true },
+      ])
+    : [];
+  return { keys, revision: row?.revision ?? 0 };
+}
+export function matchesKey(key, payload) {
+  return payload.keyId ? key.id === payload.keyId : key.legacy === true;
+}
+export async function session(req, registered) {
   const token = cookie(req, "__Host-nexus");
   if (!token) return null;
   const id = hash(token);
@@ -80,7 +93,8 @@ export async function session(req) {
     expires: "gt." + Date.now(),
   });
   if (!row) return null;
-  return id;
+  const keys = registered ?? (await registry()).keys;
+  return keys.some((k) => matchesKey(k, row.payload)) ? id : null;
 }
 export async function allowed(req, res) {
   if (!enabled) return true;
