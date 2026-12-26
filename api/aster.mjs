@@ -3,6 +3,30 @@ const digest = (s) => createHash("sha256").update(s).digest();
 const base = "https://generativelanguage.googleapis.com/v1beta/models";
 // Best-effort ceilings per warm function instance, shared across clients.
 let recent = [];
+function wav(audio) {
+  if (
+    typeof audio !== "string" ||
+    audio.length > 1322700 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(audio)
+  )
+    return null;
+  const pcm = Buffer.from(audio, "base64");
+  if (pcm.length < 8000 || pcm.length > 992000 || pcm.length % 2) return null;
+  const header = Buffer.alloc(44);
+  header.write("RIFF");
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(16000, 24);
+  header.writeUInt32LE(32000, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]).toString("base64");
+}
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   const fail = (n, error) => res.status(n).json({ error });
@@ -28,11 +52,16 @@ export default async function handler(req, res) {
       !timingSafeEqual(digest(pass), digest(password)))
   )
     return fail(401, "Incorrect Aster AI password.");
+  const voice = mode === "transcribe";
+  const audio = voice ? wav(req.body.audio) : null;
+  if (voice && !audio)
+    return fail(400, "Invalid recording. Record up to 30 seconds.");
   if (
-    typeof text !== "string" ||
-    !text.trim() ||
-    text.length > 1200 ||
-    !["ask", "commands"].includes(mode)
+    !voice &&
+    (typeof text !== "string" ||
+      !text.trim() ||
+      text.length > 1200 ||
+      !["ask", "commands"].includes(mode))
   )
     return fail(400, "Enter up to 1,200 characters.");
   const now = Date.now();
@@ -59,7 +88,7 @@ export default async function handler(req, res) {
           : "Google AI is unavailable. Try again.",
     );
   try {
-    const model = "gemma-4-31b-it";
+    const model = voice ? "gemini-transcribe-1" : "gemma-4-31b-it";
     const reply = await fetch(base + "/" + model + ":generateContent", {
       method: "POST",
       headers,
@@ -68,24 +97,31 @@ export default async function handler(req, res) {
         contents: [
           {
             role: "user",
-            parts: [{ text: prompt + "\nUser request: " + text }],
+            parts: voice
+              ? [{ inlineData: { mimeType: "audio/wav", data: audio } }]
+              : [{ text: prompt + "\nUser request: " + text }],
           },
         ],
-        generationConfig: { temperature: 0, maxOutputTokens: 700 },
+        generationConfig: voice
+          ? { audioTranscriptionConfig: { mode: "VERBATIM" } }
+          : { temperature: 0, maxOutputTokens: 700 },
       }),
     });
     if (reply.status === 404)
       return fail(
         502,
-        "Gemma 4 31B is unavailable for this project. No other model was tried.",
+        voice
+          ? "Gemini Transcribe 1 is unavailable. Use keyboard dictation."
+          : "Gemma 4 31B is unavailable for this project. No other model was tried.",
       );
     if (!reply.ok) return upstream(reply.status);
     const data = await reply.json();
     const output = data.candidates?.[0]?.content?.parts
       ?.filter((p) => !p.thought)
-      .map((p) => p.text)
+      .map((p) => (voice ? p.audioTranscription?.text || p.text : p.text))
       .join("")
       .trim();
+    if (!output && voice) return fail(422, "No speech detected. Try again.");
     if (!output) return upstream(502);
     return res
       .status(200)

@@ -1,3 +1,4 @@
+import { GeminiVoice } from "./GeminiVoice";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import Grid, { type Layout } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
@@ -420,6 +421,11 @@ type Speech = {
   onerror: (event: { error: string }) => void;
 };
 export function Voice({ append }: { append: (s: string) => void }) {
+  if (import.meta.env.VITE_DEVICE_ONLY === "true")
+    return <GeminiVoice append={append} />;
+  return <BrowserVoice append={append} />;
+}
+function BrowserVoice({ append }: { append: (s: string) => void }) {
   const [listening, set] = useState(false),
     ref = useRef<Speech | null>(null);
   useEffect(() => () => ref.current?.abort(), []);

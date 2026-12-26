@@ -301,3 +301,20 @@ button.osCard:hover {
 .cloudGemma button {
   margin: 4px;
 }
+.geminiVoice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+}
+.geminiVoice button:first-child {
+  color: var(--accent);
+  background: var(--soft);
+  min-height: 44px;
+}
+.geminiVoice small {
+  width: 100%;
+  line-height: 1.45;
+  color: var(--dim);
+}

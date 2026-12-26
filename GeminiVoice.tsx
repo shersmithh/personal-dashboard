@@ -1,0 +1,176 @@
+import { useRef, useState, useEffect } from "react";
+import { Mic } from "lucide-react";
+
+// Normalize Safari AAC and Chromium Opus recordings to 16 kHz mono PCM.
+async function pcm(blob: Blob) {
+  const decoder = new OfflineAudioContext(1, 1, 16000);
+  const decoded = await decoder.decodeAudioData(await blob.arrayBuffer());
+  if (decoded.duration > 31 || decoded.duration < 0.25)
+    throw Error("Record between 1 and 30 seconds.");
+  const ctx = new OfflineAudioContext(
+    1,
+    Math.ceil(decoded.duration * 16000),
+    16000,
+  );
+  const source = ctx.createBufferSource();
+  source.buffer = decoded;
+  source.connect(ctx.destination);
+  source.start();
+  const samples = (await ctx.startRendering()).getChannelData(0);
+  const bytes = new Uint8Array(samples.length * 2);
+  const view = new DataView(bytes.buffer);
+  samples.forEach((v, i) =>
+    view.setInt16(
+      i * 2,
+      Math.round(Math.min(1, Math.max(-1, v)) * 32767),
+      true,
+    ),
+  );
+  let raw = "";
+  for (let i = 0; i < bytes.length; i += 8192)
+    raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(raw);
+}
+export function GeminiVoice({ append }: { append: (s: string) => void }) {
+  const [phase, setPhase] = useState("idle"),
+    [message, notify] = useState("");
+  const current = useRef<AbortController | null>(null);
+  const stop = useRef(() => {});
+  const latest = useRef(append);
+  useEffect(() => {
+    latest.current = append;
+  }, [append]);
+  useEffect(() => () => current.current?.abort(), []);
+  function cancel() {
+    current.current?.abort();
+    current.current = null;
+    setPhase("idle");
+    notify("");
+  }
+  async function start() {
+    if (
+      !window.MediaRecorder ||
+      !navigator.mediaDevices?.getUserMedia ||
+      !window.OfflineAudioContext
+    ) {
+      notify("Use keyboard dictation in this browser.");
+      return;
+    }
+    const job = new AbortController();
+    current.current = job;
+    const { signal } = job;
+    setPhase("permission");
+    notify("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const release = () => stream.getTracks().forEach((t) => t.stop());
+      if (signal.aborted) {
+        release();
+        return;
+      }
+      signal.addEventListener("abort", release, { once: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data);
+      };
+      stop.current = () => {
+        if (recorder.state === "recording") {
+          recorder.stop();
+          release();
+          setPhase("sending");
+        }
+      };
+      const timer = setTimeout(() => stop.current(), 30000);
+      signal.addEventListener("abort", () => clearTimeout(timer), {
+        once: true,
+      });
+      recorder.onerror = () => {
+        if (!signal.aborted) {
+          cancel();
+          notify("Recording failed. Try keyboard dictation.");
+        }
+      };
+      recorder.onstop = async () => {
+        clearTimeout(timer);
+        release();
+        if (signal.aborted) return;
+        setPhase("sending");
+        const timeout = setTimeout(() => job.abort(), 35000);
+        try {
+          const audio = await pcm(
+            new Blob(chunks, { type: recorder.mimeType }),
+          );
+          if (signal.aborted) return;
+          const send = (pass = "") =>
+            fetch("/api/aster", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ mode: "transcribe", audio, pass }),
+              signal,
+            });
+          let response = await send();
+          if (response.status === 401) {
+            const pass = prompt("Aster AI password");
+            if (!pass) return;
+            response = await send(pass);
+          }
+          const data = await response.json();
+          if (signal.aborted) return;
+          if (!response.ok || !data.output) {
+            notify(data.error || "No speech detected.");
+            return;
+          }
+          latest.current(data.output);
+          notify("Transcript ready. Review before saving.");
+        } catch {
+          if (!signal.aborted)
+            notify(
+              "Could not transcribe. Try a shorter clip or keyboard dictation.",
+            );
+        } finally {
+          clearTimeout(timeout);
+          if (current.current === job) {
+            if (signal.aborted) notify("Transcription timed out.");
+            current.current = null;
+            setPhase("idle");
+          }
+        }
+      };
+      recorder.start();
+      setPhase("recording");
+    } catch {
+      if (!signal.aborted) {
+        cancel();
+        notify("Allow microphone access or use keyboard dictation.");
+      }
+    }
+  }
+  return (
+    <div className="geminiVoice">
+      <button
+        type="button"
+        disabled={phase === "permission" || phase === "sending"}
+        onClick={() => (phase === "recording" ? stop.current() : start())}
+      >
+        <Mic />
+        {phase === "recording"
+          ? "Stop & transcribe"
+          : phase === "sending"
+            ? "Transcribing…"
+            : phase === "permission"
+              ? "Opening mic…"
+              : "Gemini Transcribe"}
+      </button>
+      {phase !== "idle" && (
+        <button type="button" onClick={cancel}>
+          Cancel
+        </button>
+      )}
+      <small role="status">
+        {message ||
+          "Audio goes to Google via Vercel when stopped or after 30 seconds."}
+      </small>
+    </div>
+  );
+}
