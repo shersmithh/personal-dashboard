@@ -18,7 +18,7 @@ import {
   setCookie,
 } from "../access.mjs";
 const rpID = new URL(origin).hostname;
-const lifetime = 30 * 86400;
+const lifetime = 90 * 86400;
 const owner = "nexus:owner";
 export default async function access(req, res) {
   res.setHeader("Cache-Control", "private, no-store");

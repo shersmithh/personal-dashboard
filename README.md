@@ -102,7 +102,7 @@ Run nexus.sql in the Supabase SQL Editor. Configure SUPABASE_URL and SUPABASE_SE
 
 Open the production site online, enter the setup code and create the single owner passkey. Use the same synced passkey on other devices or scan the browser's sign-in QR code with your phone. Keep NEXUS_PRIVATE=true even if removing the setup code after registration. Removing both settings restores public mode on rebuild. Disable old public deployments separately.
 
-Each browser session lasts 30 days from sign-in. Revoke sessions in Settings → System. Revocation does not disable a synced passkey. Verification needs internet access. Static files remain public and existing IndexedDB records stay local and unencrypted by Nexus. Reload existing installations online to pick up the gate.
+Each browser session lasts 90 days from sign-in. Revoke sessions in Settings → System. Revocation does not disable a synced passkey. Verification needs internet access. Static files remain public and existing IndexedDB records stay local and unencrypted by Nexus. Reload existing installations online to pick up the gate.
 
 Open the browser holding your primary workspace first. Accept the import prompt to copy its records, preferences and chat into PostgreSQL. Existing IndexedDB copies remain available for export in Settings. If the cloud already contains a workspace, other local copies are not automatically merged. Reload to retrieve edits from other devices. Stale saves are rejected. Attachments are embedded in the workspace, with a total save limit of 4.2 MB. Optional scheduled push alerts still require their separate queue.
 

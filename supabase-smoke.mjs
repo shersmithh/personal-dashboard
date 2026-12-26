@@ -114,7 +114,7 @@ try {
     const cookie = (await p.context().cookies()).find(
       (x) => x.name === "__Host-nexus",
     );
-    assert.ok(Math.abs(cookie.expires - Date.now() / 1000 - 2592000) < 30);
+    assert.ok(Math.abs(cookie.expires - Date.now() / 1000 - 7776000) < 30);
     await p.reload();
     await p.locator(".osGrid").waitFor();
     await btn("Menu");
@@ -127,10 +127,11 @@ try {
       r.id.startsWith("session-"),
     );
     assert.equal(sessions.length, 1);
+    assert.ok(Math.abs(sessions[0].expires - Date.now() - 7776000000) < 30000);
     sessions[0].expires = 0;
     await p.reload();
     await p.getByText("Sign in with passkey").waitFor();
-    console.log("Passkey, 30-day session, logout, login, server expiry passed");
+    console.log("Passkey, 90-day session, logout, login, server expiry passed");
   } catch (e) {
     console.log((await p.locator("body").innerText()).slice(0, 300));
     throw e;

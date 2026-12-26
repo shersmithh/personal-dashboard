@@ -146,7 +146,7 @@ export function Access({ children }: { children: ReactNode }) {
         </h1>
         {state ? (
           <>
-            <p>Use your passkey to trust this browser for 30 days.</p>
+            <p>Use your passkey to trust this browser for 90 days.</p>
             {register && (
               <label>
                 Owner setup code
