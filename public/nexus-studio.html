@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nexus — Monogram studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      width: min(1140px, 92%);
+      background: #0c0c0d;
+      color: #fafafa;
+      font:
+        15px system-ui,
+        sans-serif;
+      padding-bottom: 60px;
+    }
+    header,
+    footer,
+    nav,
+    .label,
+    .pair {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header {
+      padding: 24px 0;
+      border-bottom: 1px solid #323232;
+    }
+    header strong {
+      font-size: 25px;
+      letter-spacing: -1.6px;
+    }
+    button {
+      background: none;
+      color: #bbb;
+      border: 1px solid #363636;
+      font: inherit;
+      border-radius: 30px;
+      padding: 10px 16px;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    button:hover,
+    button[aria-pressed="true"] {
+      background: #eee;
+      color: #151515;
+    }
+    nav {
+      margin: 36px 0;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: clamp(32px, 4vw, 56px);
+      letter-spacing: -0.06em;
+      margin: 0;
+      font-weight: 550;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    article {
+      border: 1px solid #303030;
+      border-radius: 18px;
+      background: #151515;
+      overflow: hidden;
+    }
+    .label {
+      padding: 15px 19px 0;
+      font-weight: 550;
+    }
+    em {
+      font: 13px monospace;
+      color: #aaa;
+      margin-right: 14px;
+    }
+    .label button {
+      width: 44px;
+      padding: 0;
+      font-size: 22px;
+    }
+    .hero {
+      display: block;
+      width: 42%;
+      margin: 0 auto 7%;
+    }
+    footer {
+      padding: 18px 24px;
+      background: #1d1d1d;
+      border-top: 1px solid #303030;
+    }
+    .pair {
+      gap: 8px;
+      font-size: 26px;
+      letter-spacing: -1.6px;
+      font-weight: 650;
+    }
+    .pair canvas {
+      width: 35px;
+    }
+    .icon {
+      width: 48px;
+      border-radius: 12px;
+      background: #0b0b0b;
+      padding: 4px;
+      border: 1px solid #393939;
+    }
+    [hidden] {
+      display: none;
+    }
+    #empty {
+      color: #bbb;
+    }
+    @media (max-width: 670px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      nav {
+        margin: 22px 0;
+      }
+      footer {
+        padding: 12px 18px;
+      }
+      .hero {
+        width: 45%;
+      }
+      header {
+        padding: 15px 0;
+      }
+    }
+  </style>
+  <header>
+    <strong>Nexus</strong
+    ><button id="filter" aria-pressed="false">Shortlist (0)</button>
+  </header>
+  <nav>
+    <h1>Ten takes on N</h1>
+    <button id="finish" aria-pressed="false">View in solid white</button>
+  </nav>
+  <main></main>
+  <p id="empty" hidden>Tap a star to add a design to your shortlist.</p>
+  <template
+    ><article>
+      <div class="label">
+        <span><em></em><b></b></span><button></button>
+      </div>
+      <canvas class="hero"></canvas>
+      <footer>
+        <div class="pair"><canvas></canvas>Nexus</div>
+        <canvas class="icon"></canvas>
+      </footer></article
+  ></template>
+  <script src="studio-marks.js"></script>
+</html>
