@@ -307,10 +307,11 @@ const count = document.querySelector("#shortlist-count");
 const selection = document.querySelector("#selection");
 const empty = document.querySelector("#empty");
 const newConcepts = document.querySelector("#new-concepts");
+const firstIndex = gallery.dataset.set === "new" ? 10 : 0;
 let shortlistedOnly = false;
 
-const cards = concepts.map((concept, index) => {
-  const number = index + 1;
+const cards = concepts.slice(firstIndex).map((concept, index) => {
+  const number = firstIndex + index + 1;
   const label = String(number).padStart(2, "0") + " · " + concept.name;
   const card = template.content.firstElementChild.cloneNode(true);
   card.id = "concept-" + number;
@@ -332,7 +333,7 @@ const cards = concepts.map((concept, index) => {
     refresh();
     if (card.hidden) toggle.focus();
   });
-  if (number === 11) gallery.append(newConcepts);
+  if (number === 11 && firstIndex === 0) gallery.append(newConcepts);
   gallery.append(card);
   return { card, star, number };
 });
@@ -346,20 +347,18 @@ function refresh() {
     card.hidden = shortlistedOnly && !selected;
   }
   toggle.setAttribute("aria-pressed", String(shortlistedOnly));
-  count.textContent = favorites.size;
-  selection.hidden = favorites.size === 0;
-  selection.textContent =
-    "Shortlisted " + [...favorites].sort((a, b) => a - b).join(", ");
-  empty.hidden = !shortlistedOnly || favorites.size > 0;
-  newConcepts.hidden = shortlistedOnly;
+  const selectedNumbers = cards
+    .map(({ number }) => number)
+    .filter((number) => favorites.has(number));
+  count.textContent = selectedNumbers.length;
+  selection.hidden = selectedNumbers.length === 0;
+  selection.textContent = "Shortlisted " + selectedNumbers.join(", ");
+  empty.hidden = !shortlistedOnly || selectedNumbers.length > 0;
+  newConcepts.hidden = firstIndex !== 0 || shortlistedOnly;
 }
 
 toggle.addEventListener("click", () => {
   shortlistedOnly = !shortlistedOnly;
-  refresh();
-});
-document.querySelector(".jump").addEventListener("click", () => {
-  shortlistedOnly = false;
   refresh();
 });
 refresh();
