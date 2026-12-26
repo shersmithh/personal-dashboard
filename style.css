@@ -105,47 +105,20 @@ footer {
 }
 .brand {
   padding: 21px 6px 26px 8px;
-  font: 600 26px Georgia;
+  font: 650 26px system-ui, sans-serif;
   letter-spacing: -1px;
   gap: 6px;
 }
-/* Keep the silhouette legible when the diagonal and stems meet at icon size. */
-.foldMark {
-  position: relative;
+.keelMark {
   display: inline-block;
-  width: 30px;
-  height: 30px;
+  width: 35px;
+  height: 35px;
   flex: 0 0 auto;
-  color: #f5f5f5;
+  background: url("/nexus-keel-600.png") center / contain no-repeat;
   vertical-align: middle;
 }
-.light .foldMark {
-  color: #242424;
-}
-.foldMark::before,
-.foldMark::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-}
-.foldMark::before {
-  clip-path: polygon(
-    14% 83%,
-    14% 17%,
-    34% 17%,
-    66% 57%,
-    66% 17%,
-    86% 17%,
-    86% 83%,
-    66% 83%,
-    34% 43%,
-    34% 83%
-  );
-}
-.foldMark::after {
-  background: color-mix(in srgb, currentColor 88%, #0c0c0c);
-  clip-path: polygon(14% 17%, 34% 17%, 86% 83%, 66% 83%);
+.light .keelMark {
+  filter: invert(1);
 }
 .previewBrand,
 .top .phoneBrand {
@@ -155,7 +128,7 @@ footer {
 .previewBrand {
   display: inline-flex;
 }
-.foldMark.overviewMark {
+.keelMark.overviewMark {
   display: none;
 }
 .brand button {
@@ -706,7 +679,7 @@ a {
   }
   .compact aside span,
   .compact aside small,
-  .compact .brand > .foldMark,
+  .compact .brand > .keelMark,
   .compact .profile svg {
     display: none;
   }
@@ -1054,10 +1027,10 @@ dialog summary svg {
     color: var(--accent);
     font-size: 19px;
   }
-  .foldMark.overviewMark {
+  .keelMark.overviewMark {
     display: inline-block;
   }
-  .top .foldMark {
+  .top .keelMark {
     width: 27px;
     height: 27px;
   }

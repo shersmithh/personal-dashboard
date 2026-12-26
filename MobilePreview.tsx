@@ -1,4 +1,4 @@
-import { FoldMark } from "./FoldMark";
+import { KeelMark } from "./KeelMark";
 import { useState, useRef } from "react";
 import {
   Menu,
@@ -88,7 +88,7 @@ export default function MobilePreview({ mode }: { mode: string }) {
           <Menu />
         </button>
         <b className="previewBrand">
-          <FoldMark />
+          <KeelMark />
           Nexus
         </b>
         <small>{mode} · demo</small>

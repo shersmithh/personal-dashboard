@@ -1,4 +1,4 @@
-import { FoldMark } from "./FoldMark";
+import { KeelMark } from "./KeelMark";
 import { NoteEditor, tagsOf, checklist } from "./NoteEditor";
 import { Briefing, Outlook, Receipt, Status } from "./Insights";
 import { Push, usePush } from "./Push";
@@ -507,7 +507,7 @@ function App() {
         <Landscape />
         <section>
           <h1>
-            <FoldMark /> Nexus
+            <KeelMark /> Nexus
           </h1>
           <p>{auth}</p>
           {auth === "Sign in" && (
@@ -2750,7 +2750,7 @@ function App() {
       {mobile && <div className="shade" onClick={() => H(false)} />}
       <aside>
         <div className="brand">
-          <FoldMark />
+          <KeelMark />
           <span>Nexus</span>
           <button
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -2801,7 +2801,7 @@ function App() {
           <button className="hamb" onClick={() => H(true)} aria-label="Menu">
             <Menu />
           </button>
-          {page === "Overview" && <FoldMark className="overviewMark" />}
+          {page === "Overview" && <KeelMark className="overviewMark" />}
           {page === "Overview" ? (
             <div className="osGreeting">
               <b>
@@ -2819,7 +2819,7 @@ function App() {
             <b className="desktopTitle">{page}</b>
           )}
           <b className="phoneBrand">
-            <FoldMark />
+            <KeelMark />
             Nexus
           </b>
           <span className="grow" />
