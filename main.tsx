@@ -1,3 +1,4 @@
+import { Access, TrustedDevices } from "./Access";
 import { KeelMark } from "./KeelMark";
 import { NoteEditor, tagsOf, checklist } from "./NoteEditor";
 import { Briefing, Outlook, Receipt, Status } from "./Insights";
@@ -1458,6 +1459,7 @@ function App() {
         <div className="columns">
           {import.meta.env.VITE_DEVICE_ONLY === "true" && section === 2 && (
             <>
+              <TrustedDevices />
               <Status />
               <Push records={records} today={today} />
             </>
@@ -3044,10 +3046,16 @@ const preview =
     ["/agenda.html", "agenda"],
   ]).get(location.pathname) ??
   new URLSearchParams(location.search).get("mobile");
-createRoot(document.getElementById("root")!).render(
+const dashboard =
   preview && ["today", "tiles", "agenda"].includes(preview) ? (
     <MobilePreview mode={preview} />
   ) : (
     <App />
+  );
+createRoot(document.getElementById("root")!).render(
+  import.meta.env.VITE_NEXUS_PRIVATE === "true" ? (
+    <Access>{dashboard}</Access>
+  ) : (
+    dashboard
   ),
 );

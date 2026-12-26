@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "VITE_DEVICE_ONLY=true npm run build",
+  "buildCommand": "if [ \"${NEXUS_SETUP_CODE+x}\" = x ] || [ \"$NEXUS_PRIVATE\" = true ]; then export VITE_NEXUS_PRIVATE=true; fi; VITE_DEVICE_ONLY=true npm run build",
   "outputDirectory": "dist",
   "headers": [
     {

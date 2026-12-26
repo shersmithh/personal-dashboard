@@ -95,3 +95,11 @@ Closed-app alerts are optional. They require a scheduler and a Redis queue in ad
 5. On iOS 16.4 or newer, add Nexus to the Home Screen from Safari, launch it from there, and choose Settings → Push notifications → Enable & test. Allow alerts and enter the setup code. After a minute send another test to check scheduler status.
 
 Nexus uploads delivery times and the device push subscription, without task titles or financial amounts. Reopen online after offline edits and at least monthly to renew the 31-day schedule. Simultaneous alerts are grouped. Delivery depends on network, scheduler and device settings. Keep critical reminders in a separate reliable calendar.
+
+### Private Nexus on Vercel
+
+Connect a dedicated Upstash Redis database to Production with UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN (read/write). Set NEXUS_PRIVATE=true and NEXUS_SETUP_CODE to a password-manager-generated random string of 32 or more characters. Keep these server secrets out of Git and chat. Redeploy. Set NEXUS_ORIGIN if using a different canonical HTTPS origin from https://personal-dashboard-bob.vercel.app (omit trailing slash).
+
+Open the production site online, enter the setup code and create the single owner passkey. Use the same synced passkey on other devices or scan the browser's sign-in QR code with your phone. Keep NEXUS_PRIVATE=true even if removing the setup code after registration. Removing both settings restores public mode on rebuild. Disable old public deployments separately.
+
+Each browser session lasts 30 days from sign-in. Revoke sessions in Settings → System. Revocation does not disable a synced passkey. Verification needs internet access. Static files remain public and existing IndexedDB records stay local and unencrypted by Nexus. Reload existing installations online to pick up the gate.

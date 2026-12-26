@@ -1,3 +1,4 @@
+import { allowed } from "../access.mjs";
 import * as webpush from "web-push";
 export const delivery = { sendNotification: webpush.sendNotification };
 import { createHash } from "node:crypto";
@@ -37,6 +38,11 @@ function valid(sub) {
 }
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
+  if (
+    !(req.method === "GET" && req.headers.authorization) &&
+    !(await allowed(req, res))
+  )
+    return;
   const fail = (status, error) => res.status(status).json({ error });
   if (
     !env.VAPID_PUBLIC_KEY ||

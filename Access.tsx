@@ -1,0 +1,163 @@
+import {
+  useEffect,
+  useState,
+  type ReactNode,
+  createContext,
+  useContext,
+} from "react";
+import {
+  startAuthentication,
+  startRegistration,
+} from "@simplewebauthn/browser";
+import { KeelMark } from "./KeelMark";
+type Device = { id: string; expires: number; current: boolean; name: string };
+type State = {
+  mode: "public" | "trusted" | "register" | "login";
+  devices?: Device[];
+};
+const Devices = createContext<Device[]>([]);
+async function request(action: string, body: object = {}) {
+  const res = await fetch("/api/access", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ...body }),
+    signal: AbortSignal.timeout(12000),
+  });
+  const data = await res.json();
+  if (!res.ok) throw Error(data.error || "Sign-in failed.");
+  return data;
+}
+export function TrustedDevices() {
+  const devices = useContext(Devices);
+  const [error, report] = useState("");
+  if (!devices.length) return null;
+  return (
+    <article>
+      <h3>Trusted devices</h3>
+      {devices.map((d) => (
+        <div className="line" key={d.id}>
+          <p className="grow">
+            {d.name}
+            {d.current ? " · This session" : ""}
+            <br />
+            <small>Expires {new Date(d.expires).toLocaleString()}</small>
+          </p>
+          <button
+            onClick={async () => {
+              try {
+                await request(d.current ? "logout" : "revoke", { id: d.id });
+                location.reload();
+              } catch {
+                report("Could not sign out. Check your connection.");
+              }
+            }}
+          >
+            {d.current ? "Sign out" : "Revoke"}
+          </button>
+        </div>
+      ))}
+      {error && <p role="alert">{error}</p>}
+    </article>
+  );
+}
+export function Access({ children }: { children: ReactNode }) {
+  const [state, set] = useState<State>(),
+    [code, input] = useState(""),
+    [busy, wait] = useState(false),
+    [error, report] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function check() {
+      try {
+        const data = await request("status");
+        if (active) set(data);
+      } catch {
+        if (active) {
+          set(undefined);
+          report("Connect to verify this device and reload.");
+        }
+      }
+    }
+    void check();
+    const interval = setInterval(() => {
+      if (!document.hidden) void check();
+    }, 300000);
+    const resume = () => {
+      if (!document.hidden) void check();
+    };
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", resume);
+    };
+  }, []);
+  const expires = state?.devices?.find((d) => d.current)?.expires;
+  useEffect(() => {
+    if (!expires) return;
+    const timer = setInterval(() => {
+      if (Date.now() >= expires) location.reload();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [expires]);
+  if (state?.mode === "trusted" && expires && expires > Date.now())
+    return (
+      <Devices.Provider value={state.devices!}>{children}</Devices.Provider>
+    );
+  const register = state?.mode === "register";
+  async function signIn() {
+    wait(true);
+    report("");
+    try {
+      const { mode, options } = await request("begin", { code });
+      if (mode !== state?.mode) throw Error("Reload to refresh sign-in.");
+      const response = register
+        ? await startRegistration({ optionsJSON: options })
+        : await startAuthentication({ optionsJSON: options });
+      await request("finish", { response, code });
+      location.reload();
+    } catch (e) {
+      report(e instanceof Error ? e.message : "Try again.");
+      wait(false);
+    }
+  }
+  return (
+    <div className="login">
+      <section>
+        <h1>
+          <KeelMark /> Nexus
+        </h1>
+        {state ? (
+          <>
+            <p>Use your passkey to trust this browser for 30 days.</p>
+            {register && (
+              <label>
+                Owner setup code
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={code}
+                  onChange={(e) => input(e.target.value)}
+                />
+              </label>
+            )}
+            <button className="primary" disabled={busy} onClick={signIn}>
+              {busy
+                ? "Verifying…"
+                : register
+                  ? "Create owner passkey"
+                  : "Sign in with passkey"}
+            </button>
+          </>
+        ) : error ? (
+          <button onClick={() => location.reload()}>Reload</button>
+        ) : (
+          <p>Checking device…</p>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </section>
+    </div>
+  );
+}

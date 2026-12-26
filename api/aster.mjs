@@ -1,3 +1,4 @@
+import { allowed } from "../access.mjs";
 import { createHash, timingSafeEqual } from "node:crypto";
 const digest = (s) => createHash("sha256").update(s).digest();
 const base = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -29,6 +30,7 @@ function wav(audio) {
 }
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
+  if (!(await allowed(req, res))) return;
   const fail = (n, error) => res.status(n).json({ error });
   if (req.method !== "POST") return fail(405, "POST required.");
   if (req.headers["content-type"]?.split(";")[0] !== "application/json")
