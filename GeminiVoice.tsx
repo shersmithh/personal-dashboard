@@ -31,7 +31,13 @@ async function pcm(blob: Blob) {
     raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(raw);
 }
-export function GeminiVoice({ append }: { append: (s: string) => void }) {
+export function GeminiVoice({
+  append,
+  auto = false,
+}: {
+  auto?: boolean;
+  append: (s: string) => void;
+}) {
   const [phase, setPhase] = useState("idle"),
     [message, notify] = useState("");
   const current = useRef<AbortController | null>(null);
@@ -122,7 +128,7 @@ export function GeminiVoice({ append }: { append: (s: string) => void }) {
             return;
           }
           latest.current(data.output);
-          notify("Transcript ready. Review before saving.");
+          notify("Transcript ready.");
         } catch {
           if (!signal.aborted)
             notify(
@@ -146,6 +152,10 @@ export function GeminiVoice({ append }: { append: (s: string) => void }) {
       }
     }
   }
+  const startOnce = useRef(start);
+  useEffect(() => {
+    if (auto && navigator.onLine) void startOnce.current();
+  }, [auto]);
   return (
     <div className="geminiVoice">
       <button

@@ -318,3 +318,54 @@ button.osCard:hover {
   line-height: 1.45;
   color: var(--dim);
 }
+.unified {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.unified summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 10px 0;
+}
+.unified pre {
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow: auto;
+}
+.unified textarea {
+  width: 100%;
+  resize: vertical;
+}
+.unified section,
+.unified details[open] {
+  padding: 12px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+.unified p,
+.unified small {
+  color: var(--dim);
+  line-height: 1.5;
+}
+.unified [role="status"],
+.unified section p {
+  white-space: pre-wrap;
+}
+.unified .line,
+.shareOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.shareOptions button {
+  border: 1px solid var(--edge);
+}
+.shareOptions [aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.unified button {
+  min-height: 44px;
+}

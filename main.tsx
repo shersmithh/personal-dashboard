@@ -1,3 +1,5 @@
+import { Assistant } from "./Assistant";
+import { owner } from "./assistantData";
 import { CloudGemma } from "./CloudGemma";
 import MobilePreview from "./MobilePreview";
 import { GemmaPanel } from "./GemmaPanel";
@@ -237,6 +239,12 @@ function App() {
   };
   const open = (x: string) => {
     if (x === "Ask Aster") {
+      if (import.meta.env.VITE_DEVICE_ONLY === "true") {
+        speak("");
+        B("Ask Aster");
+        H(false);
+        return;
+      }
       panelSet(true);
       H(false);
       return;
@@ -1736,6 +1744,49 @@ function App() {
     const pages = [...order, "Settings", "Integrations"].filter(
       (x) => !list(p.hidden).includes(x),
     );
+    const apply = async (drafts: Row[]) => {
+      if (current.current?.version !== data?.version) {
+        toast("Data changed. Please ask again.");
+        return;
+      }
+      const changed = drafts.map((r) => ({
+        ...r,
+        id: r.id || uid(),
+        updated: new Date().toISOString(),
+      }));
+      if (
+        await save({
+          records: [
+            ...changed,
+            ...records.filter((r) => !changed.some((d) => d.id === r.id)),
+          ],
+        })
+      )
+        B("");
+    };
+    if (
+      import.meta.env.VITE_DEVICE_ONLY === "true" &&
+      modal !== "On-device commands"
+    )
+      return (
+        <Assistant
+          key={data?.version}
+          onDevice={(text) => {
+            speak(text);
+            B("On-device commands");
+          }}
+          initial={spoken}
+          mic={modal === "Voice command"}
+          today={today}
+          currency={p.currency || "USD"}
+          pages={pages}
+          go={go}
+          records={records}
+          kinds={activeKinds.filter((k) => !list(p.hidden).includes(owner(k)))}
+          edit={edit}
+          apply={apply}
+        />
+      );
     const result = plan(spoken, records, activeKinds, pages);
     return (
       <div className="commands">
@@ -1748,22 +1799,7 @@ function App() {
           records={records}
           go={go}
           edit={edit}
-          apply={async (drafts) => {
-            const changed = drafts.map((r) => ({
-              ...r,
-              id: r.id || uid(),
-              updated: new Date().toISOString(),
-            }));
-            if (
-              await save({
-                records: [
-                  ...changed,
-                  ...records.filter((r) => !changed.some((d) => d.id === r.id)),
-                ],
-              })
-            )
-              B("");
-          }}
+          apply={apply}
         />
         {spoken.trim() && (
           <div aria-live="polite">
@@ -2755,6 +2791,8 @@ function App() {
                     <button
                       onClick={() => {
                         open("Ask Aster");
+                        if (import.meta.env.VITE_DEVICE_ONLY === "true")
+                          speak("Prepare my daily briefing");
                         if (ready) ask("Prepare my daily briefing");
                       }}
                     >
@@ -2820,9 +2858,19 @@ function App() {
         </section>
       )}
       {modal ? (
-        <Dialog title={modal} close={() => B("")}>
+        <Dialog
+          title={
+            modal === "Voice command" &&
+            import.meta.env.VITE_DEVICE_ONLY === "true"
+              ? "Ask Aster"
+              : modal
+          }
+          close={() => B("")}
+        >
           {popup}
-          {modal === "Voice command" ? (
+          {modal === "Voice command" ||
+          modal === "Ask Aster" ||
+          modal === "On-device commands" ? (
             commandPanel()
           ) : modal === "Profile" ? (
             <>

@@ -1,0 +1,237 @@
+import { useState, useEffect, useRef } from "react";
+import { GeminiVoice } from "./GeminiVoice";
+import { owner, proposals, snapshot } from "./assistantData";
+import { plan } from "./commands";
+import type { Row } from "./model";
+
+export function Assistant({
+  records,
+  kinds,
+  today,
+  currency,
+  onDevice,
+  initial,
+  mic,
+  apply,
+  edit,
+  go,
+  pages,
+}: {
+  records: Row[];
+  kinds: string[];
+  today: string;
+  currency: string;
+  onDevice: (text: string) => void;
+  initial: string;
+  mic: boolean;
+  apply: (rows: Row[]) => Promise<void>;
+  edit: (r: Row) => void;
+  go: (s: string) => void;
+  pages: string[];
+}) {
+  const [text, type] = useState(initial),
+    [shared, allow] = useState<string[]>([]),
+    [busy, wait] = useState(false),
+    [message, report] = useState(""),
+    [result, show] = useState<ReturnType<typeof proposals>>(),
+    [version, model] = useState("");
+  const seq = useRef(0);
+  useEffect(
+    () => () => {
+      seq.current++;
+    },
+    [],
+  );
+  const groups = [...new Set(kinds.map(owner))];
+  const snap = snapshot(records, kinds, shared, today, currency, text);
+  const local = plan(text, records, kinds, pages);
+  function reset() {
+    seq.current++;
+    wait(false);
+    report("");
+    show(undefined);
+    model("");
+  }
+  async function send(input: string) {
+    reset();
+    type(input);
+    if (!input.trim()) return;
+    const id = seq.current;
+    wait(true);
+    const { refs, context } = snapshot(
+      records,
+      kinds,
+      shared,
+      today,
+      currency,
+      input,
+    );
+    try {
+      const request = (pass = "") =>
+        fetch("/api/aster", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "assistant",
+            text: input,
+            context,
+            pass,
+          }),
+          signal: AbortSignal.timeout(30000),
+        });
+      let response = await request();
+      if (id !== seq.current) return;
+      if (response.status === 401) {
+        const pass = prompt("Aster AI password");
+        if (!pass) return;
+        response = await request(pass);
+      }
+      const data = await response.json();
+      if (id !== seq.current) return;
+      if (!response.ok) {
+        report(data.error || "Try again later.");
+        return;
+      }
+      model(data.modelVersion || "Gemma 4 31B");
+      try {
+        show(proposals(data.output, refs, Object.keys(context.fields), today));
+      } catch {
+        report(
+          "I couldn’t verify that response. Try a simpler request. Nothing was saved.",
+        );
+      }
+    } catch {
+      if (id === seq.current)
+        report("Cloud AI unavailable. Try again or use a local command.");
+    } finally {
+      if (id === seq.current) wait(false);
+    }
+  }
+  return (
+    <div className="unified">
+      <details>
+        <summary>
+          Share records · {shared.length ? shared.join(", ") : "Off"}
+        </summary>
+        <p>
+          Choose what Google can read until you close this window. Calendar
+          excludes tasks and bills. Attachments stay private. Up to 60 relevant
+          records are included, with 400 characters per field. Finance also
+          shares expense totals for this month and last month.
+        </p>
+        <div className="shareOptions">
+          {groups.map((g) => (
+            <button
+              key={g}
+              aria-pressed={shared.includes(g)}
+              onClick={() => {
+                reset();
+                allow(
+                  shared.includes(g)
+                    ? shared.filter((x) => x !== g)
+                    : [...shared, g],
+                );
+              }}
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+        <details>
+          <summary>Preview shared data ({snap.refs.length} records)</summary>
+          <pre>{JSON.stringify(snap.context, null, 2)}</pre>
+        </details>
+      </details>
+      <textarea
+        aria-label="Spoken command"
+        placeholder="Ask a question or describe what to change…"
+        rows={3}
+        value={text}
+        onChange={(e) => {
+          reset();
+          type(e.target.value);
+        }}
+      />
+      <div className="line">
+        <button
+          className="primary"
+          disabled={busy || !text.trim()}
+          onClick={() => send(text)}
+        >
+          {busy ? "Thinking…" : "Send to Aster"}
+        </button>
+        {text && (
+          <button
+            onClick={() => {
+              reset();
+              type("");
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+      <GeminiVoice auto={mic} append={(s) => void send(s)} />
+      <small>
+        Voice sends audio, transcript and selected context to Google. Text sends
+        your request and selected context. Changes require review.
+      </small>
+      <div role="status">
+        {message || result?.answer}
+        {version && <small>{version}</small>}
+      </div>
+      {result?.drafts.map(({ before, after, changes }, i) => (
+        <section key={i}>
+          <strong>
+            {before ? "Update" : "Add"} {after.kind} ·{" "}
+            {before?.title || after.title}
+          </strong>
+          {changes.map((k) => (
+            <p key={k}>
+              {k} · {before?.[k] && before[k] + " → "}
+              {after[k]}
+            </p>
+          ))}
+          <button onClick={() => edit(after)}>Edit separately</button>
+        </section>
+      ))}
+      {!!result?.drafts.length && (
+        <div className="line">
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={async () => {
+              if (
+                !confirm(
+                  "Save all " + result.drafts.length + " reviewed changes?",
+                )
+              )
+                return;
+              wait(true);
+              try {
+                await apply(result.drafts.map((d) => d.after));
+              } finally {
+                wait(false);
+              }
+            }}
+          >
+            Save reviewed changes ({result.drafts.length})
+          </button>
+          <button onClick={reset}>Discard</button>
+        </div>
+      )}
+      {text.trim() &&
+        !busy &&
+        !result &&
+        local.drafts.map((d, i) => (
+          <button key={i} className="review" onClick={() => edit(d)}>
+            Local draft · {d.kind} · {d.title} {d.amount} · Review
+          </button>
+        ))}
+      <button onClick={() => onDevice(text)}>On-device commands</button>
+      {local.page && !result && (
+        <button onClick={() => go(local.page!)}>Open {local.page}</button>
+      )}
+    </div>
+  );
+}
