@@ -1,10 +1,8 @@
 import { aiFetch } from "./usage";
 import { useState, useEffect, useRef, type Ref } from "react";
-import { BrowserVoice } from "./upgrades";
 import { GeminiVoice } from "./GeminiVoice";
 import { owner, proposals, snapshot } from "./assistantData";
 import { expenseCategory } from "./expense";
-import { plan } from "./commands";
 import type { Row } from "./model";
 
 export function Assistant({
@@ -12,25 +10,19 @@ export function Assistant({
   kinds,
   today,
   currency,
-  onDevice,
   initial,
   startVoice,
   apply,
   edit,
-  go,
-  pages,
 }: {
   records: Row[];
   kinds: string[];
   today: string;
   currency: string;
-  onDevice: (text: string) => void;
   initial: string;
   startVoice: Ref<() => void>;
   apply: (rows: Row[]) => Promise<void>;
   edit: (r: Row) => void;
-  go: (s: string) => void;
-  pages: string[];
 }) {
   const [remember, persist] = useState(!!localStorage.asterSharing);
   const [history, updateHistory] = useState<
@@ -59,7 +51,6 @@ export function Assistant({
     else delete localStorage.asterSharing;
   }, [remember, shared]);
   const snap = snapshot(records, kinds, shared, today, currency, text);
-  const local = plan(text, records, kinds, pages);
   function reset() {
     seq.current++;
     wait(false);
@@ -142,7 +133,9 @@ export function Assistant({
       }
     } catch {
       if (id === seq.current)
-        report("Cloud AI unavailable. Try again or use a local command.");
+        report(
+          "Nexus could not reach Gemma. Check your connection and try again.",
+        );
     } finally {
       if (id === seq.current) wait(false);
     }
@@ -150,13 +143,6 @@ export function Assistant({
   return (
     <div className="unified">
       <GeminiVoice startRef={startVoice} append={(s) => void send(s)} />
-      <BrowserVoice
-        label="Browser dictation"
-        append={(s) => {
-          reset();
-          type(s);
-        }}
-      />
       <details>
         <summary>
           Share records · {shared.length ? shared.join(", ") : "Off"}
@@ -222,7 +208,7 @@ export function Assistant({
       )}
       <textarea
         aria-label="Spoken command"
-        placeholder="Ask a question or dictate with your keyboard mic…"
+        placeholder="Ask a question or describe what to change…"
         rows={3}
         value={text}
         onChange={(e) => {
@@ -297,21 +283,6 @@ export function Assistant({
           </button>
           <button onClick={reset}>Discard</button>
         </div>
-      )}
-      {text.trim() &&
-        !busy &&
-        !result &&
-        local.drafts.map((d, i) => (
-          <button key={i} className="review" onClick={() => edit(d)}>
-            Local draft · {d.kind} · {d.title} {d.amount} · Review
-          </button>
-        ))}
-      <details>
-        <summary>Optional on-device tools</summary>
-        <button onClick={() => onDevice(text)}>On-device commands</button>
-      </details>
-      {local.page && !result && (
-        <button onClick={() => go(local.page!)}>Open {local.page}</button>
       )}
     </div>
   );

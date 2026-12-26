@@ -13,7 +13,7 @@ async function pcm(blob: Blob) {
   const decoder = new OfflineAudioContext(1, 1, 16000);
   const decoded = await decoder.decodeAudioData(await blob.arrayBuffer());
   if (decoded.duration > 31 || decoded.duration < 0.25)
-    throw Error("Record between 1 and 30 seconds.");
+    throw new RangeError("Record for 1 to 30 seconds and try again.");
   const ctx = new OfflineAudioContext(
     1,
     Math.ceil(decoded.duration * 16000),
@@ -64,7 +64,7 @@ export function GeminiVoice({
     if (current.current) return;
     if (!navigator.onLine) {
       notify(
-        "Cloud transcription needs a connection. Try keyboard dictation or type a command.",
+        "Gemini Transcribe needs an internet connection. Reconnect and try again.",
       );
       return;
     }
@@ -73,7 +73,7 @@ export function GeminiVoice({
       !navigator.mediaDevices?.getUserMedia ||
       !window.OfflineAudioContext
     ) {
-      notify("Use keyboard dictation in this browser.");
+      notify("This browser cannot record audio for Gemini Transcribe.");
       return;
     }
     const job = new AbortController();
@@ -107,7 +107,7 @@ export function GeminiVoice({
       recorder.onerror = () => {
         if (!signal.aborted) {
           cancel();
-          notify("Recording failed. Try keyboard dictation.");
+          notify("Recording failed. Tap Record with Gemini to try again.");
         }
       };
       recorder.onstop = async () => {
@@ -139,16 +139,18 @@ export function GeminiVoice({
           if (!response.ok || !data.output) {
             notify(
               data.error ||
-                "Transcription failed. Try browser or keyboard dictation.",
+                "Gemini Transcribe returned no transcript. Try recording again.",
             );
             return;
           }
           latest.current(data.output);
           notify("Transcript ready.");
-        } catch {
+        } catch (error) {
           if (!signal.aborted)
             notify(
-              "Could not transcribe. Try a shorter clip or keyboard dictation.",
+              error instanceof RangeError
+                ? error.message
+                : "Gemini Transcribe could not process the recording. Try a shorter clip.",
             );
         } finally {
           clearTimeout(timeout);
@@ -166,8 +168,8 @@ export function GeminiVoice({
         cancel();
         notify(
           error instanceof DOMException && error.name === "NotAllowedError"
-            ? "Microphone access was denied. Allow it in Safari website settings or use keyboard dictation."
-            : "Could not start recording. Try browser or keyboard dictation.",
+            ? "Microphone access was denied. Allow microphone access for Nexus in your browser settings and try again."
+            : "Could not start recording. Check that your microphone is available and try again.",
         );
       }
     }

@@ -14,27 +14,8 @@ try {
     serviceWorkers: "block",
   });
   p.setDefaultTimeout(6000);
-  await p.addInitScript(() => {
-    window.SpeechRecognition = class {
-      start() {
-        setTimeout(() => {
-          this.onresult({
-            results: [
-              [
-                {
-                  transcript:
-                    "I paid 42 dollars for groceries at Target yesterday",
-                },
-              ],
-            ],
-          });
-          this.onend();
-        }, 50);
-      }
-      abort() {}
-    };
-  });
   const requests = [];
+  let transcriptionError = false;
   let changes = [
     {
       kind: "Expense",
@@ -51,6 +32,14 @@ try {
   await p.route("**/api/aster", (r) => {
     const body = r.request().postDataJSON();
     requests.push(body);
+    if (transcriptionError && body.mode === "transcribe") {
+      return r.fulfill({
+        status: 502,
+        json: {
+          error: "Gemini Transcribe 1 is unavailable for this Google project.",
+        },
+      });
+    }
     return r.fulfill({
       json: {
         output:
@@ -106,21 +95,33 @@ try {
   });
   await p.locator(".askOS").getByLabel("Voice command").click();
   await p.getByText(/Microphone access was denied/).waitFor();
-  await click("Browser dictation");
-  await p.waitForFunction(() =>
-    document
-      .querySelector('[aria-label="Spoken command"]')
-      .value.includes("Target"),
-  );
-  await p.getByText(/Local draft · Expense · Target 42/).click();
   assert.equal(
-    await p.getByLabel("category", { exact: true }).inputValue(),
-    "Groceries",
+    await p.getByRole("button", { name: "Browser dictation" }).count(),
+    0,
   );
   assert.equal(
-    await p.getByLabel("Amount", { exact: true }).inputValue(),
-    "42",
+    await p.getByText("On-device commands", { exact: true }).count(),
+    0,
   );
+  await p.getByRole("button", { name: "Record with Gemini" }).waitFor();
+  await p.evaluate(() => {
+    delete navigator.mediaDevices.getUserMedia;
+  });
+  const previousRequestCount = requests.length;
+  transcriptionError = true;
+  await click("Record with Gemini");
+  await p.getByText("Stop & transcribe").waitFor();
+  await p.waitForTimeout(900);
+  await click("Stop & transcribe");
+  await p
+    .getByText("Gemini Transcribe 1 is unavailable for this Google project.")
+    .waitFor();
+  await p.getByRole("button", { name: "Record with Gemini" }).waitFor();
+  assert.deepEqual(
+    requests.slice(previousRequestCount).map((x) => x.mode),
+    ["transcribe"],
+  );
+  transcriptionError = false;
   await p.getByLabel("Close", { exact: true }).click();
   await p.evaluate(() => delete localStorage.asterSharing);
   await p.locator(".askOS button").first().click();

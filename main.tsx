@@ -1920,23 +1920,14 @@ function App() {
       )
         B("");
     };
-    if (
-      import.meta.env.VITE_DEVICE_ONLY === "true" &&
-      modal !== "On-device commands"
-    )
+    if (import.meta.env.VITE_DEVICE_ONLY === "true")
       return (
         <Assistant
           key={data?.version}
-          onDevice={(text) => {
-            speak(text);
-            B("On-device commands");
-          }}
           initial={spoken}
           startVoice={startVoice}
           today={today}
           currency={p.currency || "USD"}
-          pages={pages}
-          go={go}
           records={records}
           kinds={activeKinds.filter((k) => !list(p.hidden).includes(owner(k)))}
           edit={edit}
@@ -2957,9 +2948,7 @@ function App() {
           close={() => B("")}
         >
           {popup}
-          {modal === "Voice command" ||
-          modal === "Ask Nexus" ||
-          modal === "On-device commands" ? (
+          {modal === "Voice command" || modal === "Ask Nexus" ? (
             commandPanel()
           ) : modal === "Profile" ? (
             <>

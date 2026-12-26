@@ -72,6 +72,10 @@ Ask Nexus stays open across pages. Local suggestions use workspace records in th
 
 ## Voice commands
 
+On the Vercel dashboard, tap the microphone on Overview and allow microphone access. Tap Stop & transcribe to submit the recording to Gemini Transcribe 1. Nexus sends the transcript to Gemma 4 31B and shows any proposed changes for review. Both models use the configured Google AI key.
+
+### Self-hosted voice commands
+
 Select the microphone in the top bar and tap Dictate, or use keyboard dictation inside the command box. The browser may send audio to its speech service. English command matching runs on the device and works with typed transcripts offline. Use digits for amounts and exact record names when editing. Try “Add task call Sam tomorrow”, “I spent $25 on groceries”, “Change groceries amount to 30”, or “Open Calendar”. Select a matching record and check the proposed fields before saving. Inside an editor, expand Dictate a field and say “category food” or “date Friday”. In a configured AI workspace, Review in Ask Nexus copies the transcript to the assistant for review before sending.
 
 ### Optional on-device Gemma

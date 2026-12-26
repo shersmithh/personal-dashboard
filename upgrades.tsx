@@ -425,13 +425,7 @@ export function Voice({ append }: { append: (s: string) => void }) {
     return <GeminiVoice append={append} />;
   return <BrowserVoice append={append} />;
 }
-export function BrowserVoice({
-  append,
-  label = "Dictate",
-}: {
-  append: (s: string) => void;
-  label?: string;
-}) {
+function BrowserVoice({ append }: { append: (s: string) => void }) {
   const [error, report] = useState("");
   const [listening, set] = useState(false),
     ref = useRef<Speech | null>(null);
@@ -485,7 +479,7 @@ export function BrowserVoice({
         }}
       >
         <Mic />
-        {listening ? "Cancel dictation" : label}
+        {listening ? "Cancel dictation" : "Dictate"}
       </button>
       {error && <small role="status">{error}</small>}
     </div>

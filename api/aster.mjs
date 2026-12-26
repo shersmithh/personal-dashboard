@@ -135,7 +135,7 @@ For new expenses, recognize natural phrases such as “I spent 22 at Trader Joe'
       return fail(
         502,
         voice
-          ? "Gemini Transcribe 1 is unavailable. Use keyboard dictation."
+          ? "Gemini Transcribe 1 is unavailable for this Google project. Check model access and try again."
           : "Gemma 4 31B is unavailable for this project. No other model was tried.",
       );
     if (!reply.ok) return upstream(reply.status);
