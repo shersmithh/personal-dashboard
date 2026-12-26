@@ -109,6 +109,8 @@ export function TrustedDevices() {
   );
 }
 export function Access({ children }: { children: ReactNode }) {
+  const [ready, prepare] =
+    useState<Parameters<typeof startRegistration>[0]["optionsJSON"]>();
   const [enroll, toggle] = useState(false);
   const [attempt, retry] = useState(0);
   const [state, set] = useState<State>(),
@@ -126,7 +128,7 @@ export function Access({ children }: { children: ReactNode }) {
           );
         if (active) {
           set(data);
-          report("");
+          if (data.mode === "trusted") report("");
         }
       } catch (e) {
         if (active) {
@@ -166,16 +168,40 @@ export function Access({ children }: { children: ReactNode }) {
     wait(true);
     report("");
     try {
-      const { mode, options } = await request("begin", { code, enroll });
-      if (mode !== (register ? "register" : "login"))
-        throw Error("Reload to refresh sign-in.");
-      const response = register
-        ? await startRegistration({ optionsJSON: options })
-        : await startAuthentication({ optionsJSON: options });
-      await request("finish", { response, code, enroll });
+      if (!window.PublicKeyCredential || !navigator.credentials)
+        throw Error("Open Nexus directly in Safari to use passkeys.");
+      const secret = code.trim();
+      if (register && !ready) {
+        const result = await request("begin", { code: secret, enroll });
+        if (result.mode !== "register")
+          throw Error("Reload to refresh sign-in.");
+        prepare(result.options);
+        wait(false);
+        return;
+      }
+      // Start creation directly from the tap, before any network wait on Safari.
+      const response =
+        register && ready
+          ? await startRegistration({ optionsJSON: ready })
+          : await startAuthentication({
+              optionsJSON: (await request("begin")).options,
+            });
+      await request("finish", { response, code: secret, enroll });
       location.reload();
     } catch (e) {
-      report(e instanceof Error ? e.message : "Try again.");
+      prepare(undefined);
+      const cause = e instanceof Error ? e.cause : null;
+      const name =
+        cause instanceof Error ? cause.name : e instanceof Error ? e.name : "";
+      report(
+        name === "InvalidStateError"
+          ? "This device already has a Nexus passkey. Go back and tap Sign in with passkey."
+          : name === "NotAllowedError"
+            ? "Passkey approval was canceled or unavailable. Open Nexus in Safari and check that Passwords is enabled under AutoFill & Passwords."
+            : e instanceof Error
+              ? e.message
+              : "Try again.",
+      );
       wait(false);
     }
   }
@@ -188,12 +214,25 @@ export function Access({ children }: { children: ReactNode }) {
         {state ? (
           <>
             <p>Use your passkey to trust this browser for 90 days.</p>
-            {register && (
+            {register && ready && (
+              <p role="status">
+                Code accepted. Tap below and approve the passkey on your device.
+              </p>
+            )}
+            {register && !ready && (
               <label>
                 Owner setup code
                 <input
                   type="password"
                   autoComplete="off"
+                  disabled={busy}
+                  enterKeyHint="go"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !busy) {
+                      e.preventDefault();
+                      void signIn();
+                    }
+                  }}
                   value={code}
                   onChange={(e) => input(e.target.value)}
                 />
@@ -201,17 +240,22 @@ export function Access({ children }: { children: ReactNode }) {
             )}
             <button className="primary" disabled={busy} onClick={signIn}>
               {busy
-                ? "Verifying…"
+                ? register && ready
+                  ? "Waiting for passkey approval…"
+                  : "Verifying…"
                 : register
-                  ? enroll
-                    ? "Create passkey on this device"
-                    : "Create owner passkey"
+                  ? !ready
+                    ? "Verify setup code"
+                    : enroll
+                      ? "Create passkey on this device"
+                      : "Create owner passkey"
                   : "Sign in with passkey"}
             </button>
             {state.mode === "login" && (
               <button
                 disabled={busy}
                 onClick={() => {
+                  prepare(undefined);
                   toggle(!enroll);
                   input("");
                   report("");

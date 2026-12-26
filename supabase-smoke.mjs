@@ -103,9 +103,10 @@ try {
       401,
     );
     await p.getByLabel("Owner setup code").fill("bad");
-    await btn("Create owner passkey");
+    await btn("Verify setup code");
     await p.getByText("Check your setup code.").waitFor();
     await p.getByLabel("Owner setup code").fill(process.env.NEXUS_SETUP_CODE);
+    await btn("Verify setup code");
     await btn("Create owner passkey");
     await p.locator(".osGrid").waitFor();
     assert.equal(db.get("workspace").revision, 1);
@@ -134,11 +135,12 @@ try {
       phone.getByRole("button", { name, exact: true }).click();
     await tap("Add this device with setup code");
     await phone.getByLabel("Owner setup code").fill("invalid");
-    await tap("Create passkey on this device");
+    await tap("Verify setup code");
     await phone.getByText("Check your setup code.").waitFor();
     await phone
       .getByLabel("Owner setup code")
       .fill(process.env.NEXUS_SETUP_CODE);
+    await tap("Verify setup code");
     await tap("Create passkey on this device");
     await phone.locator(".osGrid").waitFor();
     await tap("Menu");
