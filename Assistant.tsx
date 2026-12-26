@@ -95,7 +95,7 @@ export function Assistant({
       let response = await request();
       if (id !== seq.current) return;
       if (response.status === 401) {
-        const pass = prompt("Aster AI password");
+        const pass = prompt("Nexus AI password");
         if (!pass) return;
         response = await request(pass);
       }
@@ -216,7 +216,7 @@ export function Assistant({
           disabled={busy || !text.trim()}
           onClick={() => send(text)}
         >
-          {busy ? "Thinking…" : "Send to Aster"}
+          {busy ? "Thinking…" : "Send to Nexus"}
         </button>
         {text && (
           <button

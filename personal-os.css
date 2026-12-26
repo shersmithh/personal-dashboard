@@ -381,3 +381,33 @@ button.osCard:hover {
     margin: 5px 0 0 16px;
   }
 }
+.sectionSwitch {
+  display: flex;
+  max-width: 520px;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 16px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+}
+.sectionSwitch button {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--dim);
+  font-weight: 600;
+  justify-content: center;
+  padding: 6px;
+}
+.sectionSwitch button[aria-pressed="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.outlook .estimateInfo {
+  margin: 12px 0;
+  font-size: 13px;
+}

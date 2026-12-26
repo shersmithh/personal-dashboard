@@ -118,7 +118,7 @@ export function GeminiVoice({
             });
           let response = await send();
           if (response.status === 401) {
-            const pass = prompt("Aster AI password");
+            const pass = prompt("Nexus AI password");
             if (!pass) return;
             response = await send(pass);
           }

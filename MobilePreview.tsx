@@ -86,7 +86,7 @@ export default function MobilePreview({ mode }: { mode: string }) {
         <button aria-label="Menu" onClick={() => open("Menu")}>
           <Menu />
         </button>
-        <b>Aster</b>
+        <b>Nexus</b>
         <small>{mode} · demo</small>
       </div>
       <div className="vista">

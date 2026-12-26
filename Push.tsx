@@ -108,13 +108,13 @@ export function Push({ records, today }: { records: Row[]; today: string }) {
         !navigator.serviceWorker
       )
         throw Error(
-          "On iPhone, add Aster to your Home Screen and open it there.",
+          "On iPhone, add Nexus to your Home Screen and open it there.",
         );
       if (!remove && (await Notification.requestPermission()) !== "granted")
         throw Error("Allow notifications in device settings.");
       const reg = await navigator.serviceWorker.getRegistration();
       if (!reg?.active)
-        throw Error("Reload Aster online to finish installing.");
+        throw Error("Reload Nexus online to finish installing.");
       let sub = await reg.pushManager.getSubscription();
       if (remove) {
         if (sub) {
@@ -153,7 +153,7 @@ export function Push({ records, today }: { records: Row[]; today: string }) {
         Upcoming tasks, bills and reminders at their scheduled time or 9 AM.
         Events and appointments 15 minutes early. Unfinished tasks get a morning
         follow-up. Only delivery times and your push subscription leave this
-        device. Open Aster monthly to refresh.
+        device. Open Nexus monthly to refresh.
       </p>
       <button disabled={busy} onClick={() => toggle(false)}>
         {enabled ? "Send test" : "Enable & test"}

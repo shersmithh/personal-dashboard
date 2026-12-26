@@ -42,7 +42,7 @@ try {
   await p.getByLabel("Remember access on this device").check();
   for (const [i, q] of ["How much?", "And last month?"].entries()) {
     await p.getByLabel("Spoken command").fill(q);
-    await click("Send to Aster");
+    await click("Send to Nexus");
     await p.getByText("Conversation · " + (i + 1) + " recent turns").waitFor();
   }
   assert.equal(calls[1].context.history.length, 1);
@@ -52,6 +52,20 @@ try {
   await p.reload();
   await p.locator(".spendingOS").click();
   await p.getByText("Month-end forecast").waitFor();
+  for (const label of ["Records", "Reports", "Summary"]) {
+    await p.locator(".sectionSwitch").getByText(label).click();
+    await p
+      .getByText(
+        {
+          Records: "Export CSV",
+          Reports: "Spending breakdown",
+          Summary: "Month-end forecast",
+        }[label],
+        { exact: true },
+      )
+      .first()
+      .waitFor();
+  }
   await click("Scan receipt");
   await p.getByLabel("Receipt photo").setInputFiles("public/aster-192.png");
   const amount = p.getByLabel("Amount", { exact: true });
@@ -62,6 +76,7 @@ try {
   await click("Save Expense");
   await p.getByLabel("Menu", { exact: true }).click();
   await p.locator("aside").getByText("Settings", { exact: true }).click();
+  await p.locator(".sectionSwitch").getByText("System").click();
   await p.getByText(/126 reported tokens/).waitFor();
   assert.ok(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

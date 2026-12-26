@@ -130,10 +130,13 @@ export function Outlook({ records, today, money, edit }: Props) {
           : "Add a monthly budget to compare"}
       </small>
       {budget > 0 && <progress max={budget} value={forecast} />}
-      <p>
-        Estimated from daily spending plus unlogged bills and subscriptions. Log
-        recurring charges here to keep them out of the daily average.
-      </p>
+      <details className="estimateInfo">
+        <summary>How the forecast works</summary>
+        <p>
+          Estimated from daily spending plus unlogged bills and subscriptions.
+          Log recurring charges here to keep them out of the daily average.
+        </p>
+      </details>
       {recurring.length > 0 && (
         <p>
           {recurring.length} subscriptions · {money(monthly)} per month on
@@ -205,7 +208,7 @@ export function Receipt({
         });
       let response = await request();
       if (response.status === 401) {
-        const pass = prompt("Aster AI password");
+        const pass = prompt("Nexus AI password");
         if (!pass) {
           set("");
           return;

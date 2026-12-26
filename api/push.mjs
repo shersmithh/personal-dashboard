@@ -78,7 +78,7 @@ export default async function handler(req, res) {
           const pending = times.filter((t) => t > now);
           try {
             if (times.some((t) => t <= now && t > now - 3600000))
-              await delivery.sendNotification(sub, "Aster reminder", options);
+              await delivery.sendNotification(sub, "Nexus reminder", options);
           } catch (e) {
             if ([404, 410].includes(e.statusCode)) {
               await redis("DEL", id);

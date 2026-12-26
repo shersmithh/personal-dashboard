@@ -76,8 +76,8 @@ export function CloudGemma({
       </p>
       {locked && (
         <input
-          aria-label="Aster AI password"
-          placeholder="Aster AI password"
+          aria-label="Nexus AI password"
+          placeholder="Nexus AI password"
           type="password"
           autoComplete="off"
           value={pass}

@@ -51,7 +51,7 @@ export async function interpret(
     required: ["commands"],
   };
   const prompt = [
-    "Translate the request into individual Aster commands. Return JSON with a commands array. Preserve every name, number, and relative date. Use digits. Never invent a change. Return an empty array if unclear.",
+    "Translate the request into individual Nexus commands. Return JSON with a commands array. Preserve every name, number, and relative date. Use digits. Never invent a change. Return an empty array if unclear.",
     "Current page: " + page + ". Record types: " + kinds.join(", "),
     "Use exactly these formats: Open PAGE, Add TYPE TITLE, Add expense AMOUNT on TITLE, Change TITLE FIELD to VALUE, Move TITLE to DATE, Complete TASKTITLE. Use one command per action.",
     'Example: I paid 20 dollars for lunch and need to call Ana tomorrow => {"commands":["I spent $20 on lunch","Add task call Ana tomorrow"]}',

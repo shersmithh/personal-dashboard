@@ -62,11 +62,11 @@ self.addEventListener("fetch", (event) => {
 });
 self.addEventListener("push", (event) =>
   event.waitUntil(
-    self.registration.showNotification("Aster", {
+    self.registration.showNotification("Nexus", {
       body:
         event.data?.text() === "Test notification"
           ? "Notifications are working."
-          : "You have a reminder. Open Aster to review your day.",
+          : "You have a reminder. Open Nexus to review your day.",
       icon: "/aster-192.png",
     }),
   ),

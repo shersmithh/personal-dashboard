@@ -246,7 +246,22 @@ function App() {
     (!goalsHidden || !modules["Goals & Habits"].includes(kind));
   const activeKinds = kinds.filter(visibleKind);
   const rows = (k: string) => records.filter((r) => r.kind === k);
+  const [section, selectSection] = useState(0);
+  const sections = (labels: string[]) => (
+    <div className="sectionSwitch" role="group" aria-label={page + " sections"}>
+      {labels.map((label, i) => (
+        <button
+          key={label}
+          aria-pressed={i === section}
+          onClick={() => selectSection(i)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
   const go = (x: string) => {
+    selectSection(0);
     if (mobile || phone) window.scrollTo(0, 0);
     draftSet({});
     setFolder("");
@@ -260,10 +275,10 @@ function App() {
     T(today);
   };
   const open = (x: string) => {
-    if (x === "Ask Aster") {
+    if (x === "Ask Nexus") {
       if (import.meta.env.VITE_DEVICE_ONLY === "true") {
         speak("");
-        B("Ask Aster");
+        B("Ask Nexus");
         H(false);
         return;
       }
@@ -310,7 +325,7 @@ function App() {
             e.key === "k"
               ? "Search"
               : e.key === "j"
-                ? "Ask Aster"
+                ? "Ask Nexus"
                 : "Quick create",
           );
         }
@@ -477,7 +492,7 @@ function App() {
         <Landscape />
         <section>
           <h1>
-            <Asterisk /> Aster
+            <Asterisk /> Nexus
           </h1>
           <p>{auth}</p>
           {auth === "Sign in" && (
@@ -1061,11 +1076,11 @@ function App() {
         .filter((r) => r.kind === k)
         .reduce((a, r) => a + Number(r.duration || 0), 0);
     return (
-      <article>
-        <h3>Last seven days</h3>
-        <p>
-          {minutes("Focus")} min focused · {minutes("Study")} min studying
-        </p>
+      <details className="brief">
+        <summary>
+          Last seven days <small>{minutes("Focus")} min focused</small>
+        </summary>
+        <p>{minutes("Study")} min studying</p>
         <p>
           {
             rows("Task").filter((r) => week.includes(r.date) && done(r, r.date))
@@ -1085,7 +1100,7 @@ function App() {
             </>
           )}
         </p>
-      </article>
+      </details>
     );
   }
   function workspace() {
@@ -1175,97 +1190,106 @@ function App() {
         {page === "Finance" && import.meta.env.VITE_DEVICE_ONLY === "true" && (
           <Receipt edit={edit} currency={p.currency || "USD"} />
         )}
-        <div className="tools recordTools">
-          {search}
-          {options(kind, ["All", ...types], K)}
-          {page === "Productivity" &&
-            options(view, ["List", "Board", "Focus"], V, "Productivity view")}
-          {page === "Calendar" &&
-            options(
-              view,
-              ["Day", "Week", "Month", "Agenda"],
-              V,
-              "Calendar view",
-            )}
-          {page === "Finance" && (
-            <>
-              <button
-                onClick={() =>
-                  download(
-                    "finance.csv",
-                    Papa.unparse(filtered, {
-                      escapeFormulae: true,
-                      columns: [...new Set(filtered.flatMap(Object.keys))],
-                    }),
-                  )
-                }
-              >
-                Export CSV
-              </button>
-              <label className="upload">
-                Import CSV
-                <input
-                  hidden
-                  type="file"
-                  accept=".csv"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const result = Papa.parse<Row>(await file.text(), {
-                      header: true,
-                      skipEmptyLines: true,
-                    });
-                    if (
-                      result.errors.length ||
-                      !result.data.length ||
-                      result.data.some(
-                        (x) =>
-                          !x.title ||
-                          !types.includes(x.kind) ||
-                          !x.date ||
-                          isNaN(+at(x.date)) ||
-                          !Number.isFinite(+x.amount),
-                      )
+        {page === "Finance" && sections(["Summary", "Records", "Reports"])}
+        {(page !== "Finance" || section === 1) && (
+          <div className="tools recordTools">
+            {search}
+            {options(kind, ["All", ...types], K)}
+            {page === "Productivity" &&
+              options(view, ["List", "Board", "Focus"], V, "Productivity view")}
+            {page === "Calendar" &&
+              options(
+                view,
+                ["Day", "Week", "Month", "Agenda"],
+                V,
+                "Calendar view",
+              )}
+            {page === "Finance" && (
+              <>
+                <button
+                  onClick={() =>
+                    download(
+                      "finance.csv",
+                      Papa.unparse(filtered, {
+                        escapeFormulae: true,
+                        columns: [...new Set(filtered.flatMap(Object.keys))],
+                      }),
                     )
-                      return toast(
-                        "Expected kind, title, date and numeric amount",
-                      );
-                    if (
-                      confirm(
-                        "Import " + result.data.length + " financial records?",
-                      )
-                    )
-                      save({
-                        records: [
-                          ...result.data.map((x) => ({ ...x, id: uid() })),
-                          ...records,
-                        ],
+                  }
+                >
+                  Export CSV
+                </button>
+                <label className="upload">
+                  Import CSV
+                  <input
+                    hidden
+                    type="file"
+                    accept=".csv"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const result = Papa.parse<Row>(await file.text(), {
+                        header: true,
+                        skipEmptyLines: true,
                       });
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-            </>
-          )}
-        </div>
+                      if (
+                        result.errors.length ||
+                        !result.data.length ||
+                        result.data.some(
+                          (x) =>
+                            !x.title ||
+                            !types.includes(x.kind) ||
+                            !x.date ||
+                            isNaN(+at(x.date)) ||
+                            !Number.isFinite(+x.amount),
+                        )
+                      )
+                        return toast(
+                          "Expected kind, title, date and numeric amount",
+                        );
+                      if (
+                        confirm(
+                          "Import " +
+                            result.data.length +
+                            " financial records?",
+                        )
+                      )
+                        save({
+                          records: [
+                            ...result.data.map((x) => ({ ...x, id: uid() })),
+                            ...records,
+                          ],
+                        });
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </>
+            )}
+          </div>
+        )}
         {page === "Productivity" && view === "List" && weekSummary()}
         {page === "Finance" && (
           <>
-            <Outlook
-              records={records}
-              today={today}
-              money={money}
-              edit={edit}
-            />
-            <FinanceLab
-              records={records}
-              edit={edit}
-              create={create}
-              money={money}
-            />
+            {section === 0 && (
+              <Outlook
+                records={records}
+                today={today}
+                money={money}
+                edit={edit}
+              />
+            )}
+            {section === 2 && (
+              <FinanceLab
+                records={records}
+                edit={edit}
+                create={create}
+                money={money}
+              />
+            )}
           </>
         )}
-        {page === "Finance" && (
+        {page === "Finance" && section === 0 && (
           <div className="columns">
             <article>{finance()}</article>
             <article>
@@ -1324,8 +1348,8 @@ function App() {
           </article>
         )}
         {page === "Automations" && (
-          <article>
-            <h3>Run history</h3>
+          <details className="brief">
+            <summary>Run history</summary>
             {localMode
               ? "Scheduled runs require private mode."
               : alerts.length
@@ -1335,9 +1359,9 @@ function App() {
                     </p>
                   ))
                 : "No scheduled runs yet."}
-          </article>
+          </details>
         )}
-        {view === "Focus" ? (
+        {page === "Finance" && section !== 1 ? null : view === "Focus" ? (
           focus()
         ) : view === "Board" ? (
           <div className="board">
@@ -1381,196 +1405,227 @@ function App() {
   }
   function settings() {
     return (
-      <div className="columns">
-        {import.meta.env.VITE_DEVICE_ONLY === "true" && (
-          <>
-            <Status />
-            <Push records={records} today={today} />
-          </>
+      <>
+        {sections(
+          import.meta.env.VITE_DEVICE_ONLY === "true"
+            ? ["General", "Data", "System"]
+            : ["General", "Data"],
         )}
-        <article>
-          <h3>Profile & appearance</h3>
-          <label>
-            Name
-            <input
-              defaultValue={name}
-              onBlur={(e) => pref("name", e.target.value)}
-            />
-          </label>
-          {Object.entries({
-            currency: ["USD", "EUR", "GBP", "CAD", "AUD", "INR", "JPY"],
-            clock: ["12h", "24h"],
-            format: ["MM/DD", "DD/MM"],
-            notifications: ["on", "off"],
-            theme: ["Dark", "Light"],
-          }).map(([k, v]) => (
-            <label key={k}>
-              {k}
-              {options(p[k] || v[0], v, (x) => pref(k, x), k)}
-            </label>
-          ))}
-          <label>
-            Accent
-            <input
-              type="color"
-              value={p.accent || "#80b6ff"}
-              onChange={(e) => pref("accent", e.target.value)}
-            />
-          </label>
-          <button onClick={() => open("Customize")}>Customize overview</button>
-        </article>
-        <article>
-          <h3>Navigation</h3>
-          {order.map((x) => arrange(x, order, "order"))}
-          <button
-            onClick={() => {
-              const x = prompt("Category name")?.trim();
-              if (
-                x &&
-                /^[\w -]{1,30}$/.test(x) &&
-                !order.includes(x) &&
-                !(x in icons) &&
-                !(x in fields) &&
-                !kinds.includes(x) &&
-                !(x in units)
-              )
-                pref("custom", toggle(p.custom, x));
-              else if (x)
-                toast("Choose a unique name using letters, spaces or numbers");
-            }}
-          >
-            <Plus />
-            New category
-          </button>
-        </article>
-        <article>
-          <h3>Workspace data</h3>
-          {localMode && (
+        <div className="columns">
+          {import.meta.env.VITE_DEVICE_ONLY === "true" && section === 2 && (
             <>
-              <p>{cacheStatus}</p>
-              <p>
-                Saved on this device. Export a backup before clearing website
-                data or changing devices.
-              </p>
-              {localStorage.asterDemo && (
-                <button
-                  onClick={() =>
-                    download("aster-previous-demo.json", localStorage.asterDemo)
-                  }
-                >
-                  Export previous demo
-                </button>
-              )}
+              <Status />
+              <Push records={records} today={today} />
             </>
           )}
-          <button
-            onClick={() => {
-              download("aster.json", JSON.stringify(data));
-              localStorage.asterExport = new Date().toLocaleString();
-              toast("Backup export requested");
-            }}
-          >
-            <Download />
-            Backup workspace
-          </button>
-          <label className="upload">
-            Restore JSON
-            <input
-              hidden
-              type="file"
-              accept=".json"
-              onChange={async (e) => {
-                try {
-                  const d = JSON.parse(await e.target.files![0].text());
-                  if (
-                    !Array.isArray(d.records) ||
-                    !Array.isArray(d.chat) ||
-                    !d.prefs ||
-                    d.chat.some(
-                      (x: Row) =>
-                        typeof x.text !== "string" ||
-                        !["user", "assistant"].includes(x.role),
-                    ) ||
-                    d.records.some(
-                      (r: Row) =>
-                        !r.id ||
-                        !r.title ||
-                        !r.kind ||
-                        !r.date ||
-                        isNaN(+at(r.date)) ||
-                        Object.values(r).some((x) => typeof x !== "string"),
-                    ) ||
-                    Object.values(d.prefs).some((x) => typeof x !== "string")
-                  )
-                    throw Error();
+          {section === 0 && (
+            <>
+              <article>
+                <h3>Profile & appearance</h3>
+                <label>
+                  Name
+                  <input
+                    defaultValue={name}
+                    onBlur={(e) => pref("name", e.target.value)}
+                  />
+                </label>
+                {Object.entries({
+                  currency: ["USD", "EUR", "GBP", "CAD", "AUD", "INR", "JPY"],
+                  clock: ["12h", "24h"],
+                  format: ["MM/DD", "DD/MM"],
+                  notifications: ["on", "off"],
+                  theme: ["Dark", "Light"],
+                }).map(([k, v]) => (
+                  <label key={k}>
+                    {k}
+                    {options(p[k] || v[0], v, (x) => pref(k, x), k)}
+                  </label>
+                ))}
+                <label>
+                  Accent
+                  <input
+                    type="color"
+                    value={p.accent || "#80b6ff"}
+                    onChange={(e) => pref("accent", e.target.value)}
+                  />
+                </label>
+                <button onClick={() => open("Customize")}>
+                  Customize overview
+                </button>
+              </article>
+              <article>
+                <h3>Navigation</h3>
+                {order.map((x) => arrange(x, order, "order"))}
+                <button
+                  onClick={() => {
+                    const x = prompt("Category name")?.trim();
+                    if (
+                      x &&
+                      /^[\w -]{1,30}$/.test(x) &&
+                      !order.includes(x) &&
+                      !(x in icons) &&
+                      !(x in fields) &&
+                      !kinds.includes(x) &&
+                      !(x in units)
+                    )
+                      pref("custom", toggle(p.custom, x));
+                    else if (x)
+                      toast(
+                        "Choose a unique name using letters, spaces or numbers",
+                      );
+                  }}
+                >
+                  <Plus />
+                  New category
+                </button>
+              </article>
+            </>
+          )}
+          {section === 1 && (
+            <article>
+              <h3>Workspace data</h3>
+              {localMode && (
+                <>
+                  <p>{cacheStatus}</p>
+                  <p>
+                    Saved on this device. Export a backup before clearing
+                    website data or changing devices.
+                  </p>
+                  {localStorage.asterDemo && (
+                    <button
+                      onClick={() =>
+                        download(
+                          "aster-previous-demo.json",
+                          localStorage.asterDemo,
+                        )
+                      }
+                    >
+                      Export previous demo
+                    </button>
+                  )}
+                </>
+              )}
+              <button
+                onClick={() => {
+                  download("nexus.json", JSON.stringify(data));
+                  localStorage.asterExport = new Date().toLocaleString();
+                  toast("Backup export requested");
+                }}
+              >
+                <Download />
+                Backup workspace
+              </button>
+              <label className="upload">
+                Restore JSON
+                <input
+                  hidden
+                  type="file"
+                  accept=".json"
+                  onChange={async (e) => {
+                    try {
+                      const d = JSON.parse(await e.target.files![0].text());
+                      if (
+                        !Array.isArray(d.records) ||
+                        !Array.isArray(d.chat) ||
+                        !d.prefs ||
+                        d.chat.some(
+                          (x: Row) =>
+                            typeof x.text !== "string" ||
+                            !["user", "assistant"].includes(x.role),
+                        ) ||
+                        d.records.some(
+                          (r: Row) =>
+                            !r.id ||
+                            !r.title ||
+                            !r.kind ||
+                            !r.date ||
+                            isNaN(+at(r.date)) ||
+                            Object.values(r).some((x) => typeof x !== "string"),
+                        ) ||
+                        Object.values(d.prefs).some(
+                          (x) => typeof x !== "string",
+                        )
+                      )
+                        throw Error();
+                      if (
+                        confirm(
+                          "Replace records, conversations and preferences, including AI permissions and scheduled actions? Only restore a trusted backup.",
+                        )
+                      )
+                        await save({
+                          records: d.records,
+                          prefs: d.prefs,
+                          chat: d.chat,
+                        });
+                    } catch {
+                      toast("Invalid backup");
+                    }
+                  }}
+                />
+              </label>
+              {Object.keys(cats).map((x) => (
+                <button
+                  key={x}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        x === "Calendar"
+                          ? "Delete events, appointments, birthdays and time blocks?"
+                          : x === "Notes"
+                            ? "Delete all notes, including previous Second Brain entries and attachments?"
+                            : "Delete all " + x + " records?",
+                      )
+                    )
+                      save({
+                        records: records.filter(
+                          (r) =>
+                            !(
+                              x === "Notes"
+                                ? noteKinds
+                                : x === "Calendar"
+                                  ? [
+                                      "Event",
+                                      "Appointment",
+                                      "Block",
+                                      "Birthday",
+                                    ]
+                                  : cats[x]
+                            ).includes(r.kind),
+                        ),
+                      });
+                  }}
+                >
+                  Reset {x}
+                </button>
+              ))}
+              <button
+                onClick={async () => {
                   if (
                     confirm(
-                      "Replace records, conversations and preferences, including AI permissions and scheduled actions? Only restore a trusted backup.",
-                    )
-                  )
-                    await save({
-                      records: d.records,
-                      prefs: d.prefs,
-                      chat: d.chat,
-                    });
-                } catch {
-                  toast("Invalid backup");
-                }
-              }}
-            />
-          </label>
-          {Object.keys(cats).map((x) => (
-            <button
-              key={x}
-              onClick={() => {
-                if (
-                  confirm(
-                    x === "Calendar"
-                      ? "Delete events, appointments, birthdays and time blocks?"
-                      : x === "Notes"
-                        ? "Delete all notes, including previous Second Brain entries and attachments?"
-                        : "Delete all " + x + " records?",
-                  )
-                )
-                  save({
-                    records: records.filter(
-                      (r) =>
-                        !(
-                          x === "Notes"
-                            ? noteKinds
-                            : x === "Calendar"
-                              ? ["Event", "Appointment", "Block", "Birthday"]
-                              : cats[x]
-                        ).includes(r.kind),
-                    ),
-                  });
-              }}
-            >
-              Reset {x}
-            </button>
-          ))}
-          <button
-            onClick={async () => {
-              if (
-                confirm("Erase all records, history, settings and alerts?") &&
-                (await save({ records: [], prefs: {}, chat: [] }))
-              ) {
-                if (!localMode) await api("alerts", undefined, "DELETE");
-                L([]);
-                go("Overview");
-              }
-            }}
-          >
-            Erase workspace
-          </button>
-        </article>
-        <article>
-          <h3>Shortcuts</h3>
-          <p>Ctrl / ⌘ + K Search</p>
-          <p>Ctrl / ⌘ + J Assistant</p>
-          <p>Ctrl / ⌘ + / Quick create</p>
-        </article>
-      </div>
+                      "Erase all records, history, settings and alerts?",
+                    ) &&
+                    (await save({ records: [], prefs: {}, chat: [] }))
+                  ) {
+                    if (!localMode) await api("alerts", undefined, "DELETE");
+                    L([]);
+                    go("Overview");
+                  }
+                }}
+              >
+                Erase workspace
+              </button>
+            </article>
+          )}
+          {section === 0 && (
+            <article>
+              <h3>Shortcuts</h3>
+              <p>Ctrl / ⌘ + K Search</p>
+              <p>Ctrl / ⌘ + J Assistant</p>
+              <p>Ctrl / ⌘ + / Quick create</p>
+            </article>
+          )}
+        </div>
+      </>
     );
   }
   function arrange(x: string, a: string[], key: string) {
@@ -1917,7 +1972,7 @@ function App() {
             }}
           >
             <Sparkles />
-            Review in Ask Aster
+            Review in Ask Nexus
           </button>
         )}
         <h3>Try saying</h3>
@@ -2453,7 +2508,7 @@ function App() {
               }
               return (
                 <div key={i}>
-                  <strong>{role === "user" ? name : "Aster"}</strong>
+                  <strong>{role === "user" ? name : "Nexus"}</strong>
                   <Markdown skipHtml disallowedElements={["img", "a"]}>
                     {chart ? text.replace(/`{3}chart[\s\S]*?`{3}/, "") : text}
                   </Markdown>
@@ -2605,7 +2660,7 @@ function App() {
           </section>
         )}
         <section className="osCard askOS">
-          <button onClick={() => open("Ask Aster")}>
+          <button onClick={() => open("Ask Nexus")}>
             <svg viewBox="0 0 220 160" aria-hidden="true">
               <defs>
                 <linearGradient id="orb">
@@ -2629,7 +2684,7 @@ function App() {
                 />
               ))}
             </svg>
-            Ask Aster
+            Ask Nexus
           </button>
           <button aria-label="Voice command" onClick={() => voiceCommand()}>
             <Mic />
@@ -2654,7 +2709,7 @@ function App() {
       <aside>
         <div className="brand">
           <Asterisk />
-          <span>Aster</span>
+          <span>Nexus</span>
           <button
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             onClick={() => (window.innerWidth < 901 ? H(false) : C(!collapsed))}
@@ -2720,7 +2775,7 @@ function App() {
           ) : (
             <b className="desktopTitle">{page}</b>
           )}
-          <b className="phoneBrand">Aster</b>
+          <b className="phoneBrand">Nexus</b>
           <span className="grow" />
           <button onClick={() => open("Search")} aria-label="Search">
             <Search />
@@ -2745,12 +2800,12 @@ function App() {
             </button>
           )}
           <button
-            aria-label="Ask Aster"
+            aria-label="Ask Nexus"
             className="ask"
-            onClick={() => open("Ask Aster")}
+            onClick={() => open("Ask Nexus")}
           >
             <Sparkles />
-            <span>Ask Aster</span>
+            <span>Ask Nexus</span>
           </button>
           <button
             className="primary"
@@ -2764,7 +2819,7 @@ function App() {
         <div className="content">
           {updateReady && (
             <p role="status">
-              Aster update ready. Save any edits first.{" "}
+              Nexus update ready. Save any edits first.{" "}
               <button onClick={() => location.reload()}>Load update</button>
             </p>
           )}
@@ -2827,10 +2882,10 @@ function App() {
         </div>
       </main>
       {panel && (
-        <section className="assistantPanel" aria-label="Aster assistant">
+        <section className="assistantPanel" aria-label="Nexus assistant">
           <header>
             <Sparkles />
-            <h3>Ask Aster</h3>
+            <h3>Ask Nexus</h3>
             <button
               aria-label="Close assistant"
               onClick={() => panelSet(false)}
@@ -2846,14 +2901,14 @@ function App() {
           title={
             modal === "Voice command" &&
             import.meta.env.VITE_DEVICE_ONLY === "true"
-              ? "Ask Aster"
+              ? "Ask Nexus"
               : modal
           }
           close={() => B("")}
         >
           {popup}
           {modal === "Voice command" ||
-          modal === "Ask Aster" ||
+          modal === "Ask Nexus" ||
           modal === "On-device commands" ? (
             commandPanel()
           ) : modal === "Profile" ? (

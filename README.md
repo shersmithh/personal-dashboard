@@ -1,4 +1,4 @@
-# Aster
+# Nexus
 
 A single-owner personal workspace. Use Node 24. A React and TypeScript client built with Vite talks to one Express process that owns SQLite, the alert scheduler and provider calls. This keeps installation small and allows the scheduler to run independently of browser tabs. The stylesheet, Lucide icons, locally bundled DM Sans and procedurally drawn landscape work offline after installation.
 
@@ -8,9 +8,9 @@ From the repository root run `npm ci`, `npm run build`, then `npm start`. The se
 
 ### Install on iPhone
 
-Open the HTTPS address directly in Safari, choose Share → Add to Home Screen, enable Open as Web App if offered and tap Add. Launch Aster from the new icon while online, then check Settings → Workspace data for **Ready offline**. Test a cold launch in airplane mode before relying on it. Codex preview access can require signing in again. A stable HTTPS origin is preferable for long-term use.
+Open the HTTPS address directly in Safari, choose Share → Add to Home Screen, enable Open as Web App if offered and tap Add. Launch Nexus from the new icon while online, then check Settings → Workspace data for **Ready offline**. Test a cold launch in airplane mode before relying on it. Codex preview access can require signing in again. A stable HTTPS origin is preferable for long-term use.
 
-Without a configured server password, Aster starts empty and uses IndexedDB in this device’s browser profile. Anyone with access to that profile can open the workspace. The Home Screen app and Safari can have separate storage. Use Settings → Backup workspace and Restore JSON to transfer data. Export previous demo is available in the original browser if it has older saved sample data. Restore replaces the current workspace. Clearing site data, removing the app or storage eviction can remove records. Back up regularly to Files.
+Without a configured server password, Nexus starts empty and uses IndexedDB in this device’s browser profile. Anyone with access to that profile can open the workspace. The Home Screen app and Safari can have separate storage. Use Settings → Backup workspace and Restore JSON to transfer data. Export previous demo is available in the original browser if it has older saved sample data. Restore replaces the current workspace. Clearing site data, removing the app or storage eviction can remove records. Back up regularly to Files.
 
 The service worker caches the built interface, icons and fonts. It checks for updates online and applies new assets on the next launch or refresh. API responses stay out of the cache. Live AI, server rules and integrations require the server workspace. Device data does not automatically sync to it. After configuring the server, use the profile menu to check for the server workspace.
 
@@ -68,11 +68,11 @@ Use Edit layout to drag a widget by its grip, resize from its lower corner or sa
 
 Finance groups expenses by category. Click a category to inspect charges. The forecast multiplies the selected period's average daily net income by 30 days per month, including days without entries. Estimates assume a constant rate and no interest. Recurring candidates require three equal charges with matching titles spaced 27–33 days apart. Review candidates before saving. Enter total cost basis and current total value to see unrealized gains. Savings projections use fixed monthly contributions.
 
-Ask Aster stays open across pages. Local suggestions use workspace records in the browser. Provider requests still require private mode and explicitly allowed record types. Dictation uses the browser speech service after consent and can require an external browser window with microphone permissions.
+Ask Nexus stays open across pages. Local suggestions use workspace records in the browser. Provider requests still require private mode and explicitly allowed record types. Dictation uses the browser speech service after consent and can require an external browser window with microphone permissions.
 
 ## Voice commands
 
-Select the microphone in the top bar and tap Dictate, or use keyboard dictation inside the command box. The browser may send audio to its speech service. English command matching runs on the device and works with typed transcripts offline. Use digits for amounts and exact record names when editing. Try “Add task call Sam tomorrow”, “I spent $25 on groceries”, “Change groceries amount to 30”, or “Open Calendar”. Select a matching record and check the proposed fields before saving. Inside an editor, expand Dictate a field and say “category food” or “date Friday”. In a configured AI workspace, Review in Ask Aster copies the transcript to the assistant for review before sending.
+Select the microphone in the top bar and tap Dictate, or use keyboard dictation inside the command box. The browser may send audio to its speech service. English command matching runs on the device and works with typed transcripts offline. Use digits for amounts and exact record names when editing. Try “Add task call Sam tomorrow”, “I spent $25 on groceries”, “Change groceries amount to 30”, or “Open Calendar”. Select a matching record and check the proposed fields before saving. Inside an editor, expand Dictate a field and say “category food” or “date Friday”. In a configured AI workspace, Review in Ask Nexus copies the transcript to the assistant for review before sending.
 
 ### Optional on-device Gemma
 
@@ -88,6 +88,6 @@ Closed-app alerts are optional. They require a scheduler and a Redis queue in ad
 2. Create an Upstash Redis database and copy its REST credentials into `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
 3. Generate two different random secrets of at least 32 characters with a password manager. Set `CRON_SECRET` and `PUSH_SETUP_CODE`. Redeploy Production. Never put secrets in URLs, chat, source control or VITE_ variables.
 4. Configure a trusted scheduler supporting custom headers (such as cron-job.org) to GET `https://personal-dashboard-bob.vercel.app/api/push` every minute with the Authorization header set to `Bearer YOUR_CRON_SECRET`, replacing the placeholder. Vercel Hobby cron alone cannot run every minute.
-5. On iOS 16.4 or newer, add Aster to the Home Screen from Safari, launch it from there, and choose Settings → Push notifications → Enable & test. Allow alerts and enter the setup code. After a minute send another test to check scheduler status.
+5. On iOS 16.4 or newer, add Nexus to the Home Screen from Safari, launch it from there, and choose Settings → Push notifications → Enable & test. Allow alerts and enter the setup code. After a minute send another test to check scheduler status.
 
-Aster uploads delivery times and the device push subscription, without task titles or financial amounts. Reopen online after offline edits and at least monthly to renew the 31-day schedule. Simultaneous alerts are grouped. Delivery depends on network, scheduler and device settings. Keep critical reminders in a separate reliable calendar.
+Nexus uploads delivery times and the device push subscription, without task titles or financial amounts. Reopen online after offline edits and at least monthly to renew the 31-day schedule. Simultaneous alerts are grouped. Delivery depends on network, scheduler and device settings. Keep critical reminders in a separate reliable calendar.

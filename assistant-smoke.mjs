@@ -56,7 +56,7 @@ try {
   await p.locator(".askOS button").first().click();
   const send = async () => {
     await p.getByLabel("Spoken command").fill("Change Lunch to 29");
-    await click("Send to Aster");
+    await click("Send to Nexus");
   };
   changes = [{ kind: "Expense", ref: 1, values: { amount: "29" } }];
   await send();
